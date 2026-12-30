@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VALUE MAP — Discover what you know. See what it could become.</title>
+    <meta
+      name="description"
+      content="VALUE MAP by CoachMichael Consult. A free 3-minute tool to discover, develop, package, market and multiply the value of your knowledge, skills, experience and ideas."
+    />
+    <meta name="theme-color" content="#0b1f3a" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1f3a'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='28' fill='%23c89b3c'%3EVM%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#home" class="brand-link" id="navBrand">
+          <span class="brand-mark" aria-hidden="true">VM</span>
+          <span class="brand-text">
+            <span class="brand-name">VALUE MAP</span>
+            <span class="brand-sub">CoachMichael Consult</span>
+          </span>
+        </a>
+        <nav class="header-nav" aria-label="Primary navigation">
+          <button type="button" class="nav-btn" id="navMyMaps">My Maps</button>
+          <button type="button" class="nav-btn gold" id="navAuthBtn">Sign in</button>
+          <button type="button" class="nav-btn" id="navAdminBtn" hidden>Admin</button>
+        </nav>
+      </div>
+    </header>
+
+    <div id="modeBanner" class="mode-banner" hidden>
+      <strong>Local Preview Mode:</strong> Cloud sign-in is not yet connected.
+      Your maps and drafts save on this device only.
+      <button type="button" class="btn-text" id="bannerInfoBtn" style="min-height:auto;padding:0 4px;font-size:12.5px">
+        How to connect Supabase
+      </button>
+    </div>
+
+    <main class="app-main">
+      <!-- 1. LANDING VIEW -->
+      <section id="view-landing" class="view active" aria-label="VALUE MAP home">
+        <div class="hero">
+          <div class="container">
+            <span class="hero-eyebrow">CoachMichael Consult · Value Monetization</span>
+            <h1 class="hero-title">VALUE MAP</h1>
+            <p class="hero-tagline">Discover what you know. See what it could become.</p>
+            <p class="hero-message">
+              I help people discover, develop, package, market and multiply the
+              value of their knowledge, skills, experience and ideas.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary btn-block" id="btnStartMap">
+                Start my map — free, 3 minutes
+              </button>
+              <button type="button" class="btn btn-outline-light btn-block btn-sm" id="btnResumeDraft" hidden>
+                Continue saved draft
+              </button>
+            </div>
+            <p class="hero-reassure">
+              Start free. Sign in only to save your full map. Your answers are
+              private and are not sold.
+            </p>
+            <div class="hero-owner">
+              <strong>Ogunyemi Olamiposi Michael</strong> — Value Monetization Strategist
+            </div>
+          </div>
+        </div>
+
+        <div class="container">
+          <div class="section">
+            <p class="section-label">The 5-step framework</p>
+            <h2 class="section-title">From scattered experience to a clear offer</h2>
+            <div class="steps-strip" role="list" aria-label="Five Value Monetization steps">
+              <div class="step-tile" role="listitem">
+                <span class="step-num">01</span>
+                <span class="step-word">Discover</span>
+              </div>
+              <div class="step-tile" role="listitem">
+                <span class="step-num">02</span>
+                <span class="step-word">Develop</span>
+              </div>
+              <div class="step-tile" role="listitem">
+                <span class="step-num">03</span>
+                <span class="step-word">Package</span>
+              </div>
+              <div class="step-tile" role="listitem">
+                <span class="step-num">04</span>
+                <span class="step-word">Market</span>
+              </div>
+              <div class="step-tile" role="listitem">
+                <span class="step-num">05</span>
+                <span class="step-word">Multiply</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <p class="section-label">Who it is for</p>
+            <h2 class="section-title">Built for people who carry real know-how</h2>
+            <div class="audience-grid">
+              <div class="audience-item">
+                <strong>Professionals</strong>
+                <span>Turn years of workplace problem-solving into advisory, training, or a clear second stream.</span>
+              </div>
+              <div class="audience-item">
+                <strong>Retirees</strong>
+                <span>Package decades of institutional memory and judgement before it goes quiet.</span>
+              </div>
+              <div class="audience-item">
+                <strong>Creators &amp; Researchers</strong>
+                <span>Move beyond free tips or unread papers into proof-backed offers buyers understand.</span>
+              </div>
+              <div class="audience-item">
+                <strong>Artisans &amp; Experienced Workers</strong>
+                <span>Document what works in your hands so you can teach, price better, and scale.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="card card-gold">
+              <p class="section-label" style="margin-bottom:4px">What you get after 8 short questions</p>
+              <ul class="detail-list" style="margin-top:6px">
+                <li>Your personal one-sentence Value Statement</li>
+                <li>Honest score out of 50 across Discover, Develop, Package, Market &amp; Multiply</li>
+                <li>Your true priority, Proof Gap, and most likely First Buyer</li>
+                <li>One 7-day First Offer to package, plus your AI Half-Life risk</li>
+                <li>Exactly 5 ordered next moves doable this week</li>
+              </ul>
+              <div style="margin-top:16px">
+                <button type="button" class="btn btn-navy btn-block" id="btnStartMapBottom">
+                  Start my map — free, 3 minutes
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 8-QUESTION WIZARD VIEW -->
+      <section id="view-wizard" class="view" aria-label="VALUE MAP questions">
+        <div class="container wizard-wrap">
+          <div class="progress-head">
+            <span id="wizardProgressText">Question 1 of 8</span>
+            <span class="progress-saved" id="draftSavedLabel">Draft saved on device</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="8" aria-valuenow="1" id="wizardProgressBar">
+            <div class="progress-fill" id="wizardProgressFill" style="width: 12.5%"></div>
+          </div>
+
+          <div class="q-card" id="questionCard">
+            <!-- Dynamically rendered by app.js -->
+          </div>
+
+          <div class="validation-msg" id="wizardError" role="alert"></div>
+
+          <div class="wizard-nav">
+            <button type="button" class="btn btn-outline" id="btnWizardBack">
+              Back
+            </button>
+            <button type="button" class="btn btn-primary btn-next" id="btnWizardNext">
+              Continue
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. TEASER + 4. SIGN-IN TO UNLOCK VIEW -->
+      <section id="view-teaser" class="view" aria-label="Your VALUE MAP teaser">
+        <div class="container">
+          <div class="teaser-hero">
+            <span class="result-badge">Your VALUE MAP snapshot</span>
+            <div class="teaser-score-box">
+              <span class="score-big" id="teaserTotal">0</span>
+              <span class="score-denom">/ 50</span>
+            </div>
+            <h2 class="teaser-headline" id="teaserHeadline"></h2>
+            <p style="margin:0;color:rgba(255,255,255,0.88);font-size:14.5px;line-height:1.5">
+              <strong style="color:#f4dca0">Biggest Proof Gap:</strong>
+              <span id="teaserProofGap"></span>
+            </p>
+          </div>
+
+          <div class="locked-preview">
+            <strong style="color:var(--navy);font-size:15px">Ready inside your full VALUE MAP:</strong>
+            <ul class="locked-list">
+              <li>Your one-sentence Value Statement</li>
+              <li>Full Discover, Develop, Package, Market &amp; Multiply scores with reasons</li>
+              <li>Your #1 priority, most likely First Buyer &amp; 7-day First Offer</li>
+              <li>Your AI Half-Life risk &amp; 5 ordered next moves for this week</li>
+            </ul>
+          </div>
+
+          <div class="card auth-card" id="teaserAuthCard">
+            <h2 class="section-title" style="font-size:1.35rem;margin-bottom:6px">
+              Unlock &amp; save your full map
+            </h2>
+            <p style="margin:0 0 14px;color:var(--text-muted);font-size:14.5px">
+              Sign in free to save your map and return anytime.
+            </p>
+
+            <button type="button" class="btn btn-outline btn-block" id="btnTeaserGoogle">
+              Continue with Google
+            </button>
+
+            <div class="divider-or">or email magic link</div>
+
+            <form id="teaserEmailForm" novalidate>
+              <label class="field-label" for="teaserEmailInput" style="margin-top:0">
+                Email address (no password needed)
+              </label>
+              <input
+                type="email"
+                id="teaserEmailInput"
+                class="input"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+              />
+              <label class="checkbox-row">
+                <input type="checkbox" id="teaserMarketingConsent" />
+                <span>
+                  Email me occasional Value Monetization lessons and opportunities.
+                </span>
+              </label>
+              <button type="submit" class="btn btn-navy btn-block" style="margin-top:14px" id="btnTeaserMagic">
+                Send free sign-in link
+              </button>
+            </form>
+
+            <div id="teaserAuthNotice" class="status-notice" hidden></div>
+
+            <div style="text-align:center;margin-top:12px">
+              <button type="button" class="btn-text" id="btnContinueAnon">
+                Continue without saving
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. FULL RESULT VIEW -->
+      <section id="view-result" class="view" aria-label="Your full VALUE MAP">
+        <div class="container">
+          <div id="resultContent"></div>
+
+          <div class="action-grid">
+            <button type="button" class="btn btn-navy" id="btnCopyMap">
+              Copy my VALUE MAP
+            </button>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" id="btnShareWhatsApp">
+              Share on WhatsApp
+            </a>
+            <button type="button" class="btn btn-outline" id="btnResultMyMaps">
+              My VALUE MAPS
+            </button>
+            <button type="button" class="btn btn-outline" id="btnStartAgain">
+              Start again
+            </button>
+          </div>
+
+          <div id="resultSavePrompt" class="card card-gold" style="margin-top:16px" hidden>
+            <p style="margin:0 0 10px;font-size:14.5px;color:var(--navy)">
+              <strong>Viewing without saving:</strong> Sign in free so you can
+              keep this VALUE MAP and return anytime.
+            </p>
+            <button type="button" class="btn btn-navy btn-sm" id="btnResultSignIn">
+              Sign in free to save
+            </button>
+          </div>
+
+          <!-- 7. CONVERSION SECTION -->
+          <div class="card card-navy" style="margin-top:22px">
+            <span class="result-badge">Next step with Coach Michael</span>
+            <h2 class="section-title" style="color:#fff;margin-top:10px;margin-bottom:6px">
+              Want this mapped properly with Coach Michael?
+            </h2>
+            <p style="margin:0 0 14px;color:rgba(255,255,255,0.88);font-size:15px">
+              <strong>1:1 Value Audit</strong> · ₦25,000 · 3 spots
+            </p>
+            <p style="margin:0 0 16px;color:rgba(255,255,255,0.8);font-size:14px;line-height:1.5">
+              Opens WhatsApp (+234 703 291 8904) with your Value Statement and
+              Proof Gap prefilled. Nothing is ever sent automatically.
+            </p>
+            <a
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary btn-block"
+              id="btnAuditWhatsApp"
+            >
+              Book 1:1 Value Audit on WhatsApp
+            </a>
+          </div>
+
+          <div class="card" style="margin-top:14px">
+            <p class="section-label">Books by Ogunyemi O. Michael</p>
+            <div class="book-grid">
+              <div class="book-card">
+                <div>
+                  <h3 class="book-title">From Skill to Wealth</h3>
+                  <p class="book-price">₦5,000</p>
+                </div>
+                <a
+                  href="https://selar.com/987v4f1599"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-outline btn-sm btn-block"
+                  data-book-link="From Skill to Wealth"
+                >
+                  Get on Selar
+                </a>
+              </div>
+              <div class="book-card">
+                <div>
+                  <h3 class="book-title">Unpriced</h3>
+                  <p class="book-price">₦5,000</p>
+                </div>
+                <a
+                  href="https://selar.com/15859259u0"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-outline btn-sm btn-block"
+                  data-book-link="Unpriced"
+                >
+                  Get on Selar
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. MY VALUE MAPS VIEW -->
+      <section id="view-my-maps" class="view" aria-label="My saved VALUE MAPS">
+        <div class="container">
+          <div style="padding-top:22px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <div>
+              <p class="section-label" style="margin-bottom:2px">Saved account</p>
+              <h1 class="section-title" style="margin:0">My VALUE MAPS</h1>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-primary btn-sm" id="btnMyMapsNew">
+                Start new map
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnSignOut" hidden>
+                Sign out
+              </button>
+            </div>
+          </div>
+          <div id="myMapsContent" style="margin-top:16px"></div>
+        </div>
+      </section>
+
+      <!-- OWNER-ONLY ADMIN VIEW -->
+      <section id="view-admin" class="view" aria-label="Owner Admin Dashboard">
+        <div class="container-wide">
+          <div style="padding-top:22px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <div>
+              <p class="section-label" style="margin-bottom:2px">Owner-only</p>
+              <h1 class="section-title" style="margin:0">VALUE MAP Admin</h1>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btnAdminRefresh">
+              Refresh
+            </button>
+          </div>
+          <div id="adminContent" style="margin-top:14px"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Reusable Modal (Sign-in / Admin Full Map Detail / Setup Guide) -->
+    <div class="modal-backdrop" id="appModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-box">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px">
+          <h2 id="modalTitle" style="font-family:var(--font-serif);margin:0;color:var(--navy);font-size:1.4rem"></h2>
+          <button type="button" class="btn btn-outline btn-sm" id="modalCloseBtn" style="min-height:36px;padding:4px 10px">
+            Close
+          </button>
+        </div>
+        <div id="modalBody"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          CoachMichael Consult · Value Monetization · Serving professionals,
+          creators and organisations online worldwide.
+        </div>
+        <div class="footer-links">
+          <a href="privacy.html">Privacy</a>
+          <a href="terms.html">Terms</a>
+          <a href="#admin" id="footerAdminLink">Owner admin</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Load Supabase JS client only when configured (lightweight deferred helper in storage.js) -->
+    <script src="config.js"></script>
+    <script src="engine.js"></script>
+    <script src="storage.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
