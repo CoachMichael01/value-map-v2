@@ -1138,8 +1138,8 @@
 
     var recommendedKind=nextStep.kind;
     var revenueLadder=[
-      {kind:"book1",step:"Read",title:"From Skill to Wealth",price:"₦5,000",detail:"Starter system: turn a skill into a first paid offer.",url:"https://selar.com/987v4f1599",cta:"Get on Selar"},
-      {kind:"book2",step:"Read",title:"Unpriced",price:"₦5,000",detail:"Flagship: why good work stays underpriced — and the fix.",url:"https://selar.com/15859259u0",cta:"Get on Selar"},
+      {kind:"book1",step:"Read",title:"From Skill to Wealth",price:"₦5,000",detail:"By Ogunyemi O. Michael. Starter system: turn a skill into a first paid offer.",url:"https://selar.com/987v4f1599",cta:"Get on Selar"},
+      {kind:"book2",step:"Read",title:"Unpriced",price:"₦5,000",detail:"By Ogunyemi O. Michael. Flagship: why good work stays underpriced — and the fix.",url:"https://selar.com/15859259u0",cta:"Get on Selar"},
       {kind:"clinic",step:"Fix live",title:"Value Clinic — group session",price:"₦10,000 / seat",detail:"16 January 2027. Price your pilot, rewrite proof box, review buyer messages live.",url:"https://selar.com/48111718b1",cta:"Book a clinic seat"},
       {kind:"audit",step:"Private judgement",title:"1:1 Value Audit",price:"₦25,000",detail:"Private session with Coach Michael: offer, price and 30-day plan mapped.",url:"",cta:"Book on WhatsApp"},
       {kind:"mentorship",step:"Execute 30 days",title:"Mentorship / 30-Day Plan",price:"By application",detail:"Guided execution after your map: weekly targets, review and accountability. Enquire on WhatsApp.",url:"",cta:"Apply on WhatsApp"}
@@ -1208,7 +1208,7 @@
 
   function formatPlainText(result) {
     var lines = [
-      "MY VALUE MAP — CoachMichael Consult",
+      "MY VALUE MAP",
       "Total Score: " + result.total + "/50",
       "Headline: " + result.headline,
       "",
@@ -1251,7 +1251,7 @@
     });
     lines.push("", "ARCHETYPE: " + (result.archetype||result.headline), "PILOT PRICE: " + (result.firstOffer.pilotPrice||"") + " — " + (result.firstOffer.pilotReason||""), "", "MY 7-DAY PLAN:");
     (result.sevenDayPlan||[]).forEach(function(d){ lines.push("Day "+d.day+" — "+d.mission+" ("+d.minutes+")"); d.tasks.forEach(function(t){lines.push("  ☐ "+t);}); lines.push("  Output: "+d.output+" | Done when: "+d.doneWhen); });
-    lines.push("", "MONEY LEAK: " + ((result.diagnosis||{}).moneyLeak||""), "FIRST OFFER: " + result.firstOffer.title + " | Pilot: " + (result.firstOffer.pilotPrice||"") + " | Anchor: " + (result.firstOffer.anchorPrice||""), "INVITATION: " + (result.firstOffer.invitation||""), "", "REVENUE LADDER: Free map → Books ₦5,000 → Value Clinic ₦10,000 → 1:1 Audit ₦25,000 → Mentorship/30-Day Plan", "NEXT STEP: " + ((result.nextStep||{}).title||""), "", "Create yours free — VALUE MAP · Ogunyemi Olamiposi Michael · Value Monetization Strategist · CoachMichael Consult");
+    lines.push("", "MONEY LEAK: " + ((result.diagnosis||{}).moneyLeak||""), "FIRST OFFER: " + result.firstOffer.title + " | Pilot: " + (result.firstOffer.pilotPrice||"") + " | Anchor: " + (result.firstOffer.anchorPrice||""), "INVITATION: " + (result.firstOffer.invitation||""), "", "REVENUE LADDER: Free map → Books ₦5,000 → Value Clinic ₦10,000 → 1:1 Audit ₦25,000 → Mentorship/30-Day Plan", "NEXT STEP: " + ((result.nextStep||{}).title||""), "", "Create yours free — VALUE MAP · myvaluemap.netlify.app");
     return lines.join("\n");
   }
 
@@ -1259,7 +1259,7 @@
     var text =
       "I just completed my VALUE MAP (" +
       result.total +
-      "/50) by CoachMichael Consult.\n\n" +
+      "/50).\n\n" +
       "My Value Statement: " +
       result.valueStatement +
       "\n\n" +
