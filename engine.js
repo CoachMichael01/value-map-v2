@@ -170,6 +170,33 @@
       textLabel: "Optional: add a concrete 90-day target",
       placeholder: "e.g. Sign 2 paying schools or earn my first ₦100,000",
     },
+    {
+      id: "q9", step: 9, stage: "Package", type: "choice_plus_text",
+      title: "What have you charged — or would you charge — for this?",
+      help: "Pick the closest band, then rate your price confidence in the note (low, medium or high). Honest pricing gives a credible pilot price.",
+      choices: [
+        { value: "never", label: "Never charged for it yet" },
+        { value: "under50", label: "Under ₦50,000" },
+        { value: "50to200", label: "₦50,000 – ₦200,000" },
+        { value: "over200", label: "Over ₦200,000" },
+        { value: "salary", label: "Salary only — never priced separately" },
+      ],
+      textLabel: "Price confidence: low, medium or high (optional note)",
+      placeholder: "e.g. low — I freeze when naming a price",
+    },
+    {
+      id: "q10", step: 10, stage: "Market", type: "choice_plus_text",
+      title: "In the next 7 days, what capacity do you really have?",
+      help: "Pick your available hours this week, then note how many warm contacts you can message.",
+      choices: [
+        { value: "0", label: "Almost no time this week" },
+        { value: "1-4", label: "1–4 hours this week" },
+        { value: "5-10", label: "5–10 hours this week" },
+        { value: "10+", label: "10+ hours this week" },
+      ],
+      textLabel: "Warm contacts you can message (number)",
+      placeholder: "e.g. 8 warm contacts",
+    },
   ];
 
   var YEARS_LABELS = {
@@ -475,6 +502,12 @@
     var q7Note = stripTrailingDot(a.q7Note || "");
     var q8Goal = a.q8Goal || "clearer_offer";
     var q8Note = stripTrailingDot(a.q8Note || "");
+    var q9Price = a.q9Price || "never";
+    var q9Note = stripTrailingDot(a.q9Note || "");
+    var q10Hours = a.q10Hours || "1-4";
+    var q10Note = stripTrailingDot(a.q10Note || "");
+    var priceConfidence = /high|confident/i.test(q9Note) ? "high" : /medium|moderate|fair/i.test(q9Note) ? "medium" : "low";
+    var warmContacts = parseInt((q10Note.match(/\d+/)||["0"])[0],10)||0;
 
     var skillLabel = extractShortSkillLabel(q1);
     var skillLower = toProseSkill(skillLabel);
@@ -563,6 +596,16 @@
     if (hasNumbersOrTestimonials && !vagueBuyer) market += 1;
     if (vagueBuyer && hasNothingPackaged) market = Math.min(market, 2);
     market = clamp(market, 1, 10);
+    // Pricing/capacity diagnosis (Q9/Q10)
+    var pricingScore = q9Price==="over200"?8:q9Price==="50to200"?7:q9Price==="under50"?5:q9Price==="salary"?3:2;
+    if(priceConfidence==="high") pricingScore+=2; else if(priceConfidence==="medium") pricingScore+=1;
+    pricingScore=clamp(pricingScore,1,10);
+    var capacityScore = q10Hours==="10+"?8:q10Hours==="5-10"?7:q10Hours==="1-4"?5:2;
+    if(warmContacts>=10) capacityScore+=2; else if(warmContacts>=5) capacityScore+=1; else if(warmContacts===0) capacityScore-=1;
+    capacityScore=clamp(capacityScore,1,10);
+    if(pricingScore<=3 && !hasNothingPackaged) pack=clamp(pack-1,0,10);
+    if(capacityScore>=7 && !vagueBuyer) market=clamp(market+1,1,10);
+    if(capacityScore<=3) market=clamp(market-1,1,10);
 
     // --- AI RISK ---
     var aiRisk = computeAiRisk(q7Choice, q7Note, q1, skillLabel);
@@ -1010,7 +1053,7 @@
           aiRisk.humanEdge +
           ".",
         "Put the offer in front of 5 real " +
-          (vagueBuyer ? "best-fit buyers" : buyerLabel) +
+          (vagueBuyer ? "best-fit buyers" : lowerFirst(buyerLabel)) +
           " this week and track objections to move directly toward " +
           goalText +
           (q8Note ? " (" + q8Note + ")" : "") +
@@ -1018,6 +1061,90 @@
       ];
     }
 
+
+    var band = total>=38?"Market-ready":total>=28?"Promising, sharpening":total>=19?"Promising, unpackaged":"Early-stage, buildable";
+    var archetype = skillLabel + " — " + band;
+    var pilotPrice = q9Price==="over200" ? "₦150,000–₦250,000 pilot" : q9Price==="50to200" ? "₦75,000–₦150,000 pilot" : q9Price==="under50" ? "₦35,000–₦75,000 pilot" : q9Price==="salary" ? "₦35,000–₦75,000 pilot" : "₦25,000–₦50,000 pilot";
+    var pilotReason = "Based on your answer (" + (q9Price==="never"?"never charged yet":q9Price==="salary"?"salary only, never priced separately":q9Price==="under50"?"charged under ₦50,000":q9Price==="50to200"?"charged ₦50,000–₦200,000":"charged over ₦200,000") + ", price confidence " + priceConfidence + "), start with a paid pilot — not free, not your full rate. Two pilot buyers at this price prove demand; raise after proof.";
+    firstOffer.pilotPrice=pilotPrice; firstOffer.pilotReason=pilotReason;
+    firstOffer.buyer = vagueBuyer ? "One defined buyer type you choose on Day 1" : q5;
+    firstOffer.proofBox = hasNoProof ? "Day 2 creates it: one sample + one before/after number + one 2-line testimonial." : (q4Detail || proofSummary);
+    firstOffer.notIncluded = "Unlimited revisions, done-for-you work outside the 3 deliverables, and open-ended support. Name these before price.";
+    var buyerProse = vagueBuyer ? "your chosen buyer group" : lowerFirst(q5);
+    var sevenDayPlan=[
+      {day:1,mission:"Name it",minutes:"45–60 min",tasks:["Write your one-sentence Value Statement","Name the offer for "+buyerProse,"List 10 warm contacts by name"],output:"One-page offer draft",doneWhen:"A stranger can repeat who it is for and what changes."},
+      {day:2,mission:"Prove it",minutes:"60–90 min",tasks:["Find one before-and-after number","Pick your best sample of work","Ask one person for a 2-line testimonial"],output:"Three-line proof box",doneWhen:"Proof sits above the price, not buried below it."},
+      {day:3,mission:"Package and price it",minutes:"60–90 min",tasks:["Lock the 3 deliverables","Set pilot price: "+pilotPrice,"Write the not-included list"],output:"Clean offer page or post",doneWhen:"A buyer can say yes without asking what is included."},
+      {day:4,mission:"Test the words",minutes:"45–60 min",tasks:["Send the offer to 3 warm contacts","Log their exact objections word for word","Fix the headline once, from their words"],output:"Objection log",doneWhen:"You know the real objection, not your guessed one."},
+      {day:5,mission:"Invite 5 buyers",minutes:"60–90 min",tasks:["Message 5 "+buyerProse,"Offer 2 pilot slots with a clear date","Follow up Day 4 replies"],output:"Five invitations sent",doneWhen:"Five real people have a clear yes/no decision to make."},
+      {day:6,mission:"Clinic / Audit checkpoint",minutes:"45–60 min",tasks:["Review every reply honestly","Adjust price or scope once only","Book the clinic or audit if stuck on "+lowestStage.name],output:"Decision recorded",doneWhen:"You know whether price, proof or buyer is the blocker."},
+      {day:7,mission:"Close or learn",minutes:"45–60 min",tasks:["Confirm first buyer or build a waitlist","Ask every no for one referral","Re-score and set your 30-day target"],output:"A buyer, or a named reason plus next test",doneWhen:"Week 2 starts from evidence, not hope."}
+    ];
+
+    // --- V5 SEMI-CONSULTANCY DIAGNOSIS ---
+    var stageGuide={
+      discover:{meaning:"Can a buyer name the result you create?",fix:"Turn the skill into one measurable outcome in one sentence."},
+      develop:{meaning:"Can a buyer verify you have done it before?",fix:"Show one number, one sample and one named testimonial."},
+      package:{meaning:"Can a buyer say yes to a clear scope and price?",fix:"One offer, three deliverables, one pilot price, clear exclusions."},
+      market:{meaning:"Is there one urgent buyer who can pay?",fix:"Name the decision-maker and invite five warm buyers this week."},
+      multiply:{meaning:"Can this earn beyond your hours?",fix:"After pilot proof, turn delivery into group, toolkit or retainer."}
+    };
+    stages.forEach(function(st){st.meaning=stageGuide[st.key].meaning;st.fix=stageGuide[st.key].fix;st.band=st.score>=7?"Strong":st.score>=4?"Building":"Gap";});
+    var evidenceStrength=hasStrongProof?"Strong":hasNoProof?"Unproven in public":hasNumbersOrTestimonials?"Credible, incomplete":"Present, needs numbers";
+    var buyerUrgency=vagueBuyer?"Unfocused — urgency cannot be priced yet":(market>=7?"High — named decision-maker with a costly problem":market>=4?"Real — named buyer, urgency must be tested in conversation":"Low until narrowed — buyer named, pain not yet urgent enough");
+    var moneyLeak=hasNoProof?"Buyers cannot verify the result, so they delay, discount or choose a louder competitor.":hasNothingPackaged?"Interested buyers meet no clear scope or price, so goodwill leaks into free advice.":vagueBuyer?"A broad audience hears a broad promise; nobody feels personally addressed enough to pay.":pricingScore<=4?"The work is packaged below its value or priced without confidence, so margin leaks before delivery begins.":"Proof and package exist; the leak is follow-through — too few direct invitations to named buyers.";
+    var diagnosis={
+      whatYouHave:yearsText+" in "+lowerFirst(q2Setting)+", centred on "+skillLower+(q1?" — in your words: "+q1:"")+".",
+      evidenceStrength:evidenceStrength,
+      evidenceDetail:hasNoProof?"No documented proof yet. Experience is real, but a buyer cannot inspect it.":"Backed by "+proofSummary+".",
+      buyerUrgency:buyerUrgency,
+      packagingDiagnosis:hasNothingPackaged?"Nothing buyable yet: no named scope, deliverables or price a buyer can accept.":"Packaged as "+packSummary+". The next upgrade is one pilot with fixed deliverables and exclusions.",
+      pricingDiagnosis:"Pricing score "+pricingScore+"/10 · confidence "+priceConfidence+". "+pilotReason,
+      aiDiagnosis:aiRisk.reason,
+      moneyLeak:moneyLeak,
+      opportunityLogic:"Opportunity logic, not a guarantee: if two pilot buyers accept "+pilotPrice+", you have paid proof to raise price, package a group version, or sell the next rung. If they refuse, their exact objection tells you whether buyer, proof or price is wrong — before you build anything bigger.",
+      capacityDiagnosis:"Capacity score "+capacityScore+"/10 · "+(q10Hours==="10+"?"10+ hours":q10Hours+" hours")+" this week · "+warmContacts+" warm contact(s) named. The 7-day plan is sized to that capacity."
+    };
+    var anchorPrice=q9Price==="over200"?"₦300,000+ full engagement":q9Price==="50to200"?"₦200,000 full engagement":q9Price==="under50"?"₦100,000 full engagement":"₦75,000 full engagement after pilot proof";
+    firstOffer.problem=vagueResult?"Inconsistent results from "+skillLower+" with no clear system to fix it.":("Not achieving "+lowerFirst(q3)+" consistently.");
+    firstOffer.promise="In 7 days, "+buyerProse+" gets "+(vagueResult?"one visible starter win with a clear next-step plan":lowerFirst(q3))+" — delivered through "+skillLower+", with proof captured at the end.";
+    firstOffer.format=readiness==="ready"?"7-day diagnostic sprint: intake, one working session, scorecard and handover.":"7-day pilot: intake check, one focused delivery session, follow-up checklist.";
+    firstOffer.anchorPrice=anchorPrice;
+    firstOffer.priceLogic="Pilot "+pilotPrice+" buys proof and a testimonial, not your full value. Anchor "+anchorPrice+" is named now so the pilot reads as an entry door, not your permanent rate. Raise after two paid pilots.";
+    firstOffer.invitation="Hello [Name], I am opening two pilot places this week for "+buyerProse+" who need "+(vagueResult?"a clearer result from "+skillLower:lowerFirst(q3))+". It is called "+offerTitle+": "+offerInclusions.join("; ")+". Pilot price is "+pilotPrice+" because I am documenting results. Proof: "+firstOffer.proofBox+". If it fits, reply YES and I will send the start details. If not, no pressure — tell me who it fits.";
+    firstOffer.objection="“That is exactly why we start with a pilot: one fixed result in 7 days, clear deliverables, and you judge the proof before any bigger commitment. If the result is not useful, you do not continue.”";
+    firstOffer.paymentPath="Buyer replies YES → send scope + pilot price in writing → payment by transfer/Selar link you provide → confirm start date → deliver → capture testimonial. One paid pilot can fund your clinic seat, books, audit or mentorship step below.";
+    var dayExtras=[
+      {objective:"Make the offer nameable in one breath.",script:"“I help "+buyerProse+" achieve "+(vagueResult?"a measurable starter result":lowerFirst(q3))+" in 7 days.”",metric:"One stranger repeats buyer + result correctly.",stuck:"If the sentence keeps growing, bring it to the Value Clinic — headline surgery live."},
+      {objective:"Make trust inspectable before price.",script:"Ask: “May I quote two lines on what changed after we worked together?”",metric:"Proof box has number + sample + quote.",stuck:"No proof yet? The clinic shows how to create a labelled sample without faking a client."},
+      {objective:"Make yes easy: scope, price, exclusions.",script:"“Pilot price "+pilotPrice+". Includes three deliverables. Excludes open-ended support.”",metric:"Offer fits one page/screen; price visible.",stuck:"Price fear is a pricing-score problem — clinic prices your pilot with you."},
+      {objective:"Replace guessing with buyer language.",script:"“I built this for "+buyerProse+". What part sounds useful, and what sounds unclear?”",metric:"Three replies logged word for word.",stuck:"Silence usually means buyer or headline, not talent. Audit diagnoses which."},
+      {objective:"Create a real yes/no moment.",script:firstOffer.invitation,metric:"Five invitations sent; two pilot slots named with dates.",stuck:"Warm list too small? Clinic maps your first 20 warm contacts."},
+      {objective:"Decide from evidence, not mood.",script:"“Based on replies, is my blocker buyer, proof, or price? What one change do I test next?”",metric:"One blocker named; one change chosen.",stuck:"This is the clinic/audit checkpoint — bring replies, leave with the decision."},
+      {objective:"Close, learn, and bridge to 30 days.",script:"“Pilot places close today. If timing is wrong, may I keep you first for the 30-day round?”",metric:"Buyer confirmed or named objection + referral asked.",stuck:"No buyer yet is data, not failure — 30-Day Plan fixes the named blocker with support."}
+    ];
+    sevenDayPlan.forEach(function(d,i){d.objective=dayExtras[i].objective;d.script=dayExtras[i].script;d.metric=dayExtras[i].metric;d.stuck=dayExtras[i].stuck;});
+    var thirtyDayPlan=[
+      {week:"Week 1",focus:"Name, prove, package, invite — the 7-day plan above."},
+      {week:"Week 2",focus:"Deliver pilot, capture before/after and testimonial."},
+      {week:"Week 3",focus:"Raise price, package v2, invite next five buyers."},
+      {week:"Week 4",focus:"Group/clinic version or retainer conversation; re-score."}
+    ];
+    var nextStep;
+    if(total>=34 && pricingScore>=7 && !vagueBuyer) nextStep={kind:"audit",title:"1:1 Value Audit — ₦25,000",reason:"Your map is strong enough for private judgement: offer, price and 30-day plan mapped with Coach Michael.",url:"",cta:"Book 1:1 Value Audit on WhatsApp"};
+    else if(pricingScore<=4 || lowestStage.key==="package") nextStep={kind:"clinic",title:"Value Clinic — group session, ₦10,000/seat",reason:"Your pricing/package gap ("+pricingScore+"/10) is exactly what the clinic fixes live: price your pilot, rewrite your proof box, review your buyer messages.",url:"https://selar.com/48111718b1",cta:"Book a clinic seat on Selar"};
+    else if(total>=30 && !vagueBuyer) nextStep={kind:"audit",title:"1:1 Value Audit — ₦25,000",reason:"Your map is strong enough for private judgement: offer, price and 30-day plan mapped with Coach Michael.",url:"",cta:"Book 1:1 Value Audit on WhatsApp"};
+    else nextStep={kind:"book",title:(pricingScore<=5?"Unpriced":"From Skill to Wealth")+" — ₦5,000",reason:"Start with the matched book for your "+lowestStage.name+" gap, then run the 7-day plan again.",url:pricingScore<=5?"https://selar.com/15859259u0":"https://selar.com/987v4f1599",cta:"Get the book on Selar"};
+
+    var recommendedKind=nextStep.kind;
+    var revenueLadder=[
+      {kind:"book1",step:"Read",title:"From Skill to Wealth",price:"₦5,000",detail:"Starter system: turn a skill into a first paid offer.",url:"https://selar.com/987v4f1599",cta:"Get on Selar"},
+      {kind:"book2",step:"Read",title:"Unpriced",price:"₦5,000",detail:"Flagship: why good work stays underpriced — and the fix.",url:"https://selar.com/15859259u0",cta:"Get on Selar"},
+      {kind:"clinic",step:"Fix live",title:"Value Clinic — group session",price:"₦10,000 / seat",detail:"16 January 2027. Price your pilot, rewrite proof box, review buyer messages live.",url:"https://selar.com/48111718b1",cta:"Book a clinic seat"},
+      {kind:"audit",step:"Private judgement",title:"1:1 Value Audit",price:"₦25,000",detail:"Private session with Coach Michael: offer, price and 30-day plan mapped.",url:"",cta:"Book on WhatsApp"},
+      {kind:"mentorship",step:"Execute 30 days",title:"Mentorship / 30-Day Plan",price:"By application",detail:"Guided execution after your map: weekly targets, review and accountability. Enquire on WhatsApp.",url:"",cta:"Apply on WhatsApp"}
+    ];
+    revenueLadder.forEach(function(x){x.recommended=(x.kind===recommendedKind)||(recommendedKind==="book"&&x.kind===(pricingScore<=5?"book2":"book1"));});
     return {
       generatedAt: new Date().toISOString(),
       readiness: readiness,
@@ -1046,6 +1173,17 @@
       firstOffer: firstOffer,
       aiRisk: aiRisk,
       nextMoves: nextMoves,
+      archetype: archetype,
+      band: band,
+      pricingScore: pricingScore,
+      capacityScore: capacityScore,
+      priceConfidence: priceConfidence,
+      warmContacts: warmContacts,
+      sevenDayPlan: sevenDayPlan,
+      nextStep: nextStep,
+      diagnosis: diagnosis,
+      thirtyDayPlan: thirtyDayPlan,
+      revenueLadder: revenueLadder,
       answers: {
         q1: q1,
         q2Years: q2Years,
@@ -1060,6 +1198,10 @@
         q7Note: q7Note,
         q8Goal: q8Goal,
         q8Note: q8Note,
+        q9Price: q9Price,
+        q9Note: q9Note,
+        q10Hours: q10Hours,
+        q10Note: q10Note,
       },
     };
   }
@@ -1107,7 +1249,9 @@
     result.nextMoves.forEach(function (m, i) {
       lines.push(i + 1 + ". " + m);
     });
-    lines.push("", "Create yours free — VALUE MAP by CoachMichael Consult");
+    lines.push("", "ARCHETYPE: " + (result.archetype||result.headline), "PILOT PRICE: " + (result.firstOffer.pilotPrice||"") + " — " + (result.firstOffer.pilotReason||""), "", "MY 7-DAY PLAN:");
+    (result.sevenDayPlan||[]).forEach(function(d){ lines.push("Day "+d.day+" — "+d.mission+" ("+d.minutes+")"); d.tasks.forEach(function(t){lines.push("  ☐ "+t);}); lines.push("  Output: "+d.output+" | Done when: "+d.doneWhen); });
+    lines.push("", "MONEY LEAK: " + ((result.diagnosis||{}).moneyLeak||""), "FIRST OFFER: " + result.firstOffer.title + " | Pilot: " + (result.firstOffer.pilotPrice||"") + " | Anchor: " + (result.firstOffer.anchorPrice||""), "INVITATION: " + (result.firstOffer.invitation||""), "", "REVENUE LADDER: Free map → Books ₦5,000 → Value Clinic ₦10,000 → 1:1 Audit ₦25,000 → Mentorship/30-Day Plan", "NEXT STEP: " + ((result.nextStep||{}).title||""), "", "Create yours free — VALUE MAP by CoachMichael Consult");
     return lines.join("\n");
   }
 
@@ -1119,7 +1263,7 @@
       "My Value Statement: " +
       result.valueStatement +
       "\n\n" +
-      "My #1 priority: " +
+      "My archetype: " + (result.archetype||result.headline) + "\nMy #1 priority: " +
       result.priority.title +
       "\n" +
       "7-Day First Offer: " +

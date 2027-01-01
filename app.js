@@ -37,6 +37,10 @@
       q7Note: "",
       q8Goal: "",
       q8Note: "",
+      q9Price: "",
+      q9Note: "",
+      q10Hours: "",
+      q10Note: "",
     };
   }
 
@@ -143,7 +147,9 @@
         a.q5 ||
         (a.q6Items && a.q6Items.length) ||
         a.q7Choice ||
-        a.q8Goal
+        a.q8Goal ||
+        a.q9Price ||
+        a.q10Hours
     );
   }
 
@@ -258,8 +264,8 @@
         escapeHtml(q.placeholder) +
         '" />';
     } else if (q.type === "choice_plus_text") {
-      var choiceKey = q.id === "q7" ? "q7Choice" : "q8Goal";
-      var noteKey = q.id === "q7" ? "q7Note" : "q8Note";
+      var choiceKey = q.id === "q7" ? "q7Choice" : q.id === "q9" ? "q9Price" : q.id === "q10" ? "q10Hours" : "q8Goal";
+      var noteKey = q.id === "q7" ? "q7Note" : q.id === "q9" ? "q9Note" : q.id === "q10" ? "q10Note" : "q8Note";
       html += '<div class="choice-list">';
       q.choices.forEach(function (c) {
         var sel = state.answers[choiceKey] === c.value ? "selected" : "";
@@ -355,8 +361,8 @@
         persistDraft();
       });
     } else if (q.type === "choice_plus_text") {
-      var cKey2 = q.id === "q7" ? "q7Choice" : "q8Goal";
-      var nKey2 = q.id === "q7" ? "q7Note" : "q8Note";
+      var cKey2 = q.id === "q7" ? "q7Choice" : q.id === "q9" ? "q9Price" : q.id === "q10" ? "q10Hours" : "q8Goal";
+      var nKey2 = q.id === "q7" ? "q7Note" : q.id === "q9" ? "q9Note" : q.id === "q10" ? "q10Note" : "q8Note";
       card.querySelectorAll("[data-single]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           state.answers[cKey2] = btn.getAttribute("data-single");
@@ -418,9 +424,11 @@
         return "Please select how much of your task AI can copy.";
       }
     } else if (q.id === "q8") {
-      if (!a.q8Goal) {
-        return "Please choose what you want most in the next 90 days.";
-      }
+      if (!a.q8Goal) return "Please choose what you want most in the next 90 days.";
+    } else if (q.id === "q9") {
+      if (!a.q9Price) return "Please pick what you have charged, or would charge.";
+    } else if (q.id === "q10") {
+      if (!a.q10Hours) return "Please pick your real capacity this week.";
     }
     return null;
   }
@@ -453,7 +461,7 @@
       }
       renderFullResult(result, false);
       showView("result");
-      S.logEvent("result_viewed", 8, { total: result.total }, state.user);
+      S.logEvent("result_viewed", 10, { total: result.total }, state.user);
       return;
     }
 
@@ -464,149 +472,102 @@
     var notice = $("teaserAuthNotice");
     notice.hidden = true;
     showView("teaser");
-    S.logEvent("teaser_viewed", 8, { total: result.total }, state.user);
+    S.logEvent("teaser_viewed", 10, { total: result.total }, state.user);
   }
 
   // --- FULL RESULT ---
+  function checklistKey(r){return "vm5-check-"+(r.total)+"-"+String(r.skillLabel||"").toLowerCase().replace(/[^a-z0-9]+/g,"-");}
+  function loadChecks(r){try{return JSON.parse(localStorage.getItem(checklistKey(r))||"{}");}catch(e){return{};}}
+  function waLink(text){var num=String(CFG.WHATSAPP_NUMBER||"2347032918904").replace(/\D/g,"");return "https://wa.me/"+num+"?text="+encodeURIComponent(text);}
   function renderResultMarkup(r) {
-    var stageRows = r.stages
-      .map(function (s) {
-        var cls = s.score >= 7 ? "strong" : s.score >= 4 ? "mid" : "low";
-        return (
-          '<div class="score-row">' +
-          '<div class="score-row-top">' +
-          '<span class="score-stage-name">' +
-          escapeHtml(s.name) +
-          "</span>" +
-          '<span class="score-val">' +
-          s.score +
-          " / 10</span>" +
-          "</div>" +
-          '<div class="score-bar" aria-hidden="true">' +
-          '<div class="score-bar-fill ' +
-          cls +
-          '" style="width:' +
-          s.score * 10 +
-          '%"></div></div>' +
-          '<p class="score-reason">' +
-          escapeHtml(s.reason) +
-          "</p>" +
-          "</div>"
-        );
-      })
-      .join("");
-
-    var inclusions = (r.firstOffer.inclusions || [])
-      .map(function (i) {
-        return "<li>" + escapeHtml(i) + "</li>";
-      })
-      .join("");
-
-    var moves = (r.nextMoves || [])
-      .map(function (m, idx) {
-        return (
-          '<li class="move-item">' +
-          '<span class="move-num">' +
-          (idx + 1) +
-          "</span>" +
-          '<span class="move-body">' +
-          escapeHtml(m) +
-          "</span></li>"
-        );
-      })
-      .join("");
-
-    return (
-      '<div class="result-banner">' +
-      '<div class="result-meta">' +
-      '<span class="result-badge">Your VALUE MAP</span>' +
-      "<span>Total Score: <strong style='color:#f6e2ad'>" +
-      r.total +
-      " / 50</strong></span>" +
-      "</div>" +
-      '<h1 class="teaser-headline" style="margin-bottom:4px">' +
-      escapeHtml(r.headline) +
-      "</h1>" +
-      '<p class="result-statement">“' +
-      escapeHtml(r.valueStatement) +
-      "”</p>" +
-      "</div>" +
-      '<div class="card card-gold" style="margin-top:16px">' +
-      '<p class="section-label">Your #1 Priority (' +
-      escapeHtml(r.priority.stage) +
-      " · " +
-      r.priority.score +
-      "/10)</p>" +
-      '<h2 class="section-title" style="font-size:1.32rem;margin-bottom:6px">' +
-      escapeHtml(r.priority.title) +
-      "</h2>" +
-      '<p style="margin:0;color:var(--text);font-size:14.5px">' +
-      escapeHtml(r.priority.reason) +
-      "</p>" +
-      "</div>" +
-      '<div class="card" style="margin-top:14px">' +
-      '<p class="section-label">5-Stage Scorecard</p>' +
-      '<div class="stage-scores">' +
-      stageRows +
-      "</div>" +
-      "</div>" +
-      '<div class="card" style="margin-top:14px">' +
-      '<p class="section-label">Proof &amp; First Buyer</p>' +
-      '<h3 style="margin:0 0 4px;font-size:1rem;color:var(--navy)">Biggest Proof Gap</h3>' +
-      '<p style="margin:0 0 14px;font-size:14.5px;color:var(--text-muted)">' +
-      escapeHtml(r.proofGap) +
-      "</p>" +
-      '<h3 style="margin:0 0 4px;font-size:1rem;color:var(--navy)">Most Likely First Buyer</h3>' +
-      '<p style="margin:0;font-size:14.5px;color:var(--text-muted)">' +
-      escapeHtml(r.firstBuyer) +
-      "</p>" +
-      "</div>" +
-      '<div class="card" style="margin-top:14px">' +
-      '<p class="section-label">One First Offer to Package in 7 Days</p>' +
-      '<h2 class="section-title" style="font-size:1.35rem;margin-bottom:6px">' +
-      escapeHtml(r.firstOffer.title) +
-      "</h2>" +
-      '<p style="margin:0 0 10px;font-size:14.5px;color:var(--text-muted)">' +
-      escapeHtml(r.firstOffer.summary) +
-      "</p>" +
-      '<strong style="font-size:14px;color:var(--navy)">What is included:</strong>' +
-      '<ul class="detail-list">' +
-      inclusions +
-      "</ul>" +
-      '<p style="margin:12px 0 0;font-size:14px;color:var(--navy)"><strong>Proof to attach:</strong> ' +
-      escapeHtml(r.firstOffer.proofToAttach) +
-      "</p>" +
-      "</div>" +
-      '<div class="card" style="margin-top:14px">' +
-      '<p class="section-label">AI Half-Life Risk</p>' +
-      '<span class="pill-risk ' +
-      escapeHtml(r.aiRisk.cssClass) +
-      '">' +
-      escapeHtml(r.aiRisk.level) +
-      " Risk</span>" +
-      '<p style="margin:0 0 10px;font-size:14.5px;color:var(--text)">' +
-      escapeHtml(r.aiRisk.reason) +
-      "</p>" +
-      '<p style="margin:0;font-size:13.5px;color:var(--text-muted)">' +
-      "<strong>AI can copy:</strong> " +
-      escapeHtml(r.aiRisk.copyable) +
-      "<br/><strong>Human edge AI cannot replace:</strong> " +
-      escapeHtml(r.aiRisk.humanEdge) +
-      "</p>" +
-      "</div>" +
-      '<div class="card" style="margin-top:14px">' +
-      '<p class="section-label">5 Next Moves — Doable This Week</p>' +
-      '<ol class="moves-list">' +
-      moves +
-      "</ol>" +
-      "</div>"
-    );
+    var d=r.diagnosis||{};
+    var pct=Math.round(r.total/50*100);
+    var circ=2*Math.PI*52, dash=(pct/100*circ).toFixed(1);
+    var stageRows=r.stages.map(function(s){
+      var cls=s.score>=7?"strong":s.score>=4?"mid":"low";
+      return '<div class="v5-stage"><div class="v5-stage-top"><strong>'+escapeHtml(s.name)+'</strong><span class="v5-band '+cls+'">'+escapeHtml(s.band||"")+' · '+s.score+'/10</span></div>'
+      +'<div class="score-bar"><div class="score-bar-fill '+cls+'" style="width:'+(s.score*10)+'%"></div></div>'
+      +'<p><em>'+escapeHtml(s.meaning||"")+'</em><br>'+escapeHtml(s.reason)+'<br><strong>Fix:</strong> '+escapeHtml(s.fix||"")+'</p></div>';
+    }).join("");
+    function diagCard(label,title,body){return '<article class="v5-diag"><span>'+escapeHtml(label)+'</span><h3>'+escapeHtml(title)+'</h3><p>'+escapeHtml(body||"")+'</p></article>';}
+    var inclusions=(r.firstOffer.inclusions||[]).map(function(i){return "<li>"+escapeHtml(i)+"</li>";}).join("");
+    var checks=loadChecks(r),doneCount=0,totalTasks=0;
+    var plan=(r.sevenDayPlan||[]).map(function(day){
+      var tasks=day.tasks.map(function(t,ti){var id="d"+day.day+"-"+ti;totalTasks++;var on=checks[id]?" checked":"";if(checks[id])doneCount++;
+        return '<label class="day-task"><input type="checkbox" data-check="'+id+'"'+on+'><span>'+escapeHtml(t)+'</span></label>';}).join("");
+      return '<article class="v5-day"><div class="v5-day-num"><span>Day</span><strong>'+day.day+'</strong><small>'+escapeHtml(day.minutes)+'</small></div><div class="v5-day-body">'
+      +'<h3>'+escapeHtml(day.mission)+'</h3><p class="v5-objective">'+escapeHtml(day.objective||"")+'</p>'+tasks
+      +'<div class="v5-script"><span>Say / send this</span><p>'+escapeHtml(day.script||"")+'</p></div>'
+      +'<p class="day-meta"><strong>Output:</strong> '+escapeHtml(day.output)+'<br><strong>Success metric:</strong> '+escapeHtml(day.metric||day.doneWhen)+'<br><strong>Done when:</strong> '+escapeHtml(day.doneWhen)+'</p>'
+      +'<p class="v5-stuck"><strong>If stuck:</strong> '+escapeHtml(day.stuck||"")+'</p></div></article>';
+    }).join("");
+    var thirty=(r.thirtyDayPlan||[]).map(function(w,i){
+      return '<div class="v5-week'+(i>0?' locked':'')+'"><span>'+escapeHtml(w.week)+(i>0?' · guided':' · free')+'</span><p>'+escapeHtml(w.focus)+'</p>'+(i>0?'<small>Unlocked in clinic / audit / mentorship</small>':'')+'</div>';
+    }).join("");
+    var ladder=(r.revenueLadder||[]).map(function(x,i){
+      var href=x.url||waLink("Hello Coach Michael, I completed my VALUE MAP ("+r.total+"/50). I want to enquire about "+x.title+" ("+x.price+"). My #1 gap: "+r.priority.stage+".");
+      return '<article class="v5-rung'+(x.recommended?' recommended':'')+'"><div class="v5-rung-step">'+(i+1)+' · '+escapeHtml(x.step)+(x.recommended?' <b>Recommended for you</b>':'')+'</div>'
+      +'<h3>'+escapeHtml(x.title)+'</h3><div class="v5-price">'+escapeHtml(x.price)+'</div><p>'+escapeHtml(x.detail)+'</p>'
+      +'<a class="btn '+(x.recommended?'btn-primary':'btn-outline')+' btn-block" target="_blank" rel="noopener noreferrer" href="'+escapeHtml(href)+'">'+escapeHtml(x.cta)+'</a></article>';
+    }).join("");
+    var snapshot='<section class="v5-hero"><div class="v5-hero-top"><span class="result-badge">Semi-consultancy session · Your VALUE MAP</span><span>Free full map</span></div>'
+      +'<div class="v5-hero-grid"><div class="v5-dial" role="img" aria-label="Score '+r.total+' out of 50"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="v5-dial-bg"/><circle cx="60" cy="60" r="52" class="v5-dial-fill" stroke-dasharray="'+dash+' '+circ.toFixed(1)+'"/></svg><div><strong>'+r.total+'</strong><span>/ 50</span><small>'+pct+'% packaged value</small></div></div>'
+      +'<div><h1>'+escapeHtml(r.archetype||r.headline)+'</h1><p class="v5-statement">“'+escapeHtml(r.valueStatement)+'”</p>'
+      +'<div class="v5-hero-chips"><span>#1 gap: <b>'+escapeHtml(r.priority.stage)+' '+r.priority.score+'/10</b></span><span>Pricing <b>'+(r.pricingScore||"—")+'/10</b></span><span>Capacity <b>'+(r.capacityScore||"—")+'/10</b></span><span>AI risk <b>'+escapeHtml(r.aiRisk.level)+'</b></span></div>'
+      +'<p class="v5-verdict"><strong>Consultant verdict:</strong> '+escapeHtml(r.priority.title)+' — '+escapeHtml(d.moneyLeak||r.priority.reason)+'</p></div></div></section>';
+    var tabs='<div class="vm-tabs" role="tablist"><button type="button" class="vm-tab active" data-tab="map">1 · My Map</button><button type="button" class="vm-tab" data-tab="offer">2 · First Offer</button><button type="button" class="vm-tab" data-tab="plan">3 · 7-Day Plan</button><button type="button" class="vm-tab" data-tab="next">4 · Next Step</button></div>';
+    var tabMap='<div class="vm-panel" data-panel="map"><div class="v5-section-head"><span>Diagnosis</span><h2>Why you are not paid yet — and what is already valuable</h2></div>'
+      +'<div class="v5-diag-grid">'
+      +diagCard("What you have","Your asset",d.whatYouHave)
+      +diagCard("Evidence strength",d.evidenceStrength||"Evidence",d.evidenceDetail)
+      +diagCard("Buyer urgency","Who should pay first",d.buyerUrgency+" "+r.firstBuyer)
+      +diagCard("Packaging diagnosis","Can they buy it?",d.packagingDiagnosis)
+      +diagCard("Pricing diagnosis","Can you charge?",d.pricingDiagnosis)
+      +diagCard("Money leak","Where income escapes",d.moneyLeak)
+      +'</div><div class="card v5-opportunity"><p class="section-label">Opportunity value logic</p><p>'+escapeHtml(d.opportunityLogic||"")+'</p><p class="v5-capacity">'+escapeHtml(d.capacityDiagnosis||"")+'</p></div>'
+      +'<div class="card"><p class="section-label">5-stage diagnosis</p>'+stageRows+'</div>'
+      +'<div class="card v5-ai"><p class="section-label">AI Half-Life</p><span class="pill-risk '+escapeHtml(r.aiRisk.cssClass)+'">'+escapeHtml(r.aiRisk.level)+' risk</span><p><strong>AI can copy:</strong> '+escapeHtml(r.aiRisk.copyable)+'<br><strong>Your human edge:</strong> '+escapeHtml(r.aiRisk.humanEdge)+'</p><p>'+escapeHtml(r.aiRisk.reason)+'</p></div></div>';
+    var tabOffer='<div class="vm-panel" data-panel="offer" hidden><div class="v5-section-head"><span>Your first paid door</span><h2>One offer. One buyer. One pilot price.</h2></div>'
+      +'<article class="v5-offer"><div class="v5-offer-top"><span>7-day pilot offer</span><span>2 pilot places</span></div><h2>'+escapeHtml(r.firstOffer.title)+'</h2>'
+      +'<p class="v5-promise">'+escapeHtml(r.firstOffer.promise||r.firstOffer.summary)+'</p>'
+      +'<div class="v5-offer-grid"><div><span>For whom</span><p>'+escapeHtml(r.firstOffer.buyer||"")+'</p></div><div><span>Painful problem</span><p>'+escapeHtml(r.firstOffer.problem||"")+'</p></div><div><span>Format</span><p>'+escapeHtml(r.firstOffer.format||"7-day pilot")+'</p></div><div><span>Proof box</span><p>'+escapeHtml(r.firstOffer.proofBox||"")+'</p></div></div>'
+      +'<div class="v5-price-box"><div><span>Pilot price</span><strong>'+escapeHtml(r.firstOffer.pilotPrice||"")+'</strong></div><div><span>Anchor after proof</span><strong>'+escapeHtml(r.firstOffer.anchorPrice||"")+'</strong></div><p>'+escapeHtml(r.firstOffer.priceLogic||r.firstOffer.pilotReason||"")+'</p></div>'
+      +'<div class="v5-incl"><div><h3>Included</h3><ul class="detail-list">'+inclusions+'</ul></div><div><h3>Not included</h3><p>'+escapeHtml(r.firstOffer.notIncluded||"")+'</p></div></div>'
+      +'<div class="v5-script big"><span>Exact buyer invitation — copy, personalise name, send</span><p>'+escapeHtml(r.firstOffer.invitation||"")+'</p></div>'
+      +'<div class="v5-script"><span>If they say “too expensive / let me think”</span><p>'+escapeHtml(r.firstOffer.objection||"")+'</p></div>'
+      +'<p class="v5-payment"><strong>Payment / booking path:</strong> '+escapeHtml(r.firstOffer.paymentPath||"")+'</p></article></div>';
+    var tabPlan='<div class="vm-panel" data-panel="plan" hidden><div class="v5-section-head"><span>Execution</span><h2>7 days to a real yes/no from real buyers</h2></div>'
+      +'<div class="card"><div class="progress-track"><div class="progress-fill" id="planProgressFill" style="width:'+(totalTasks?Math.round(doneCount/totalTasks*100):0)+'%"></div></div><p id="planProgressText" class="v5-progress-text">'+doneCount+' of '+totalTasks+' tasks done · saved on this device</p>'+plan+'</div>'
+      +'<div class="card v5-thirty"><p class="section-label">After Day 7 — your 30-Day Plan</p><div class="v5-weeks">'+thirty+'</div><p>Week 1 is free in this map. Weeks 2–4 are where judgement matters: delivery review, price raise, buyer objections. That is clinic, audit and mentorship territory — see Next Step.</p></div></div>';
+    var tabNext='<div class="vm-panel" data-panel="next" hidden><div class="v5-section-head"><span>Revenue ladder</span><h2>Every door is visible. One is recommended for your gap.</h2></div>'
+      +'<p class="v5-ladder-intro">Your free map is complete — nothing essential is hidden. Paid steps buy judgement a template cannot give: your price, proof box and buyer messages reviewed by Coach Michael.</p>'
+      +'<div class="v5-ladder">'+ladder+'</div>'
+      +'<div class="v5-sponsor"><span>Sponsor view</span><strong>Free map → Book ₦5,000 → Clinic ₦10,000 → Audit ₦25,000 → Mentorship</strong><p>A revenue-generating funnel, not a free quiz: each rung solves the next gap. Cohort insight for partners — score bands, top gaps, pricing confidence and Day-7 completion, reported in anonymised aggregate only.</p></div></div>';
+    return snapshot+tabs+tabMap+tabOffer+tabPlan+tabNext;
+  }
+  function bindResultTabs(r){
+    var root=$("resultContent"); if(!root) return;
+    root.querySelectorAll(".vm-tab").forEach(function(btn){btn.addEventListener("click",function(){
+      root.querySelectorAll(".vm-tab").forEach(function(b){b.classList.remove("active");}); btn.classList.add("active");
+      root.querySelectorAll(".vm-panel").forEach(function(pn){pn.hidden=pn.getAttribute("data-panel")!==btn.getAttribute("data-tab");});
+    });});
+    root.querySelectorAll("[data-check]").forEach(function(box){box.addEventListener("change",function(){
+      var checks=loadChecks(r); checks[box.getAttribute("data-check")]=box.checked;
+      try{localStorage.setItem(checklistKey(r),JSON.stringify(checks));}catch(e){}
+      var all=root.querySelectorAll("[data-check]");var done=0;all.forEach(function(b){if(b.checked)done++;});
+      var fill=$("planProgressFill"),txt=$("planProgressText");
+      if(fill)fill.style.width=(all.length?Math.round(done/all.length*100):0)+"%";
+      if(txt)txt.textContent=done+" of "+all.length+" tasks done · saved on this device";
+    });});
+    var cta=$("btnNextStepCta");
+    if(cta && r.nextStep && r.nextStep.kind==="audit"){cta.href=E.buildAuditWhatsAppUrl(r,CFG.WHATSAPP_NUMBER);}
   }
 
   function renderFullResult(result, isAnonymous) {
     state.currentResult = result;
     state.unlockedAnonymously = Boolean(isAnonymous && !state.user);
     $("resultContent").innerHTML = renderResultMarkup(result);
+    bindResultTabs(result);
     $("btnShareWhatsApp").href = E.buildWhatsAppShareUrl(result);
     $("btnAuditWhatsApp").href = E.buildAuditWhatsAppUrl(
       result,
@@ -632,7 +593,7 @@
       '<input type="checkbox" id="modalMarketingConsent" />' +
       "<span>Email me occasional Value Monetization lessons and opportunities.</span>" +
       "</label>" +
-      '<button type="submit" class="btn btn-navy btn-block" style="margin-top:14px">Send free sign-in link</button>' +
+      '<button type="submit" class="btn btn-maroon btn-block" style="margin-top:14px">Send free sign-in link</button>' +
       "</form>" +
       '<div id="modalAuthNotice" class="status-notice" hidden></div>';
 
@@ -716,6 +677,9 @@
           name: st.name,
           score: typeof row.scores[st.key] === "number" ? row.scores[st.key] : regenerated.stages[idx].score,
           reason: regenerated.stages[idx].reason,
+          meaning: regenerated.stages[idx].meaning,
+          fix: regenerated.stages[idx].fix,
+          band: regenerated.stages[idx].band,
         };
       });
     }
@@ -727,10 +691,10 @@
     if (!state.user) {
       box.innerHTML =
         '<div class="card card-gold">' +
-        '<h2 style="margin:0 0 6px;font-size:1.15rem;color:var(--navy)">Sign in to view your saved maps</h2>' +
+        '<h2 style="margin:0 0 6px;font-size:1.15rem;color:var(--maroon)">Sign in to view your saved maps</h2>' +
         '<p style="margin:0 0 14px;font-size:14.5px;color:var(--text-muted)">' +
         "Your saved VALUE MAPS stay linked to your account so you can return anytime from any device.</p>" +
-        '<button type="button" class="btn btn-navy btn-sm" id="myMapsSignInBtn">Sign in free</button>' +
+        '<button type="button" class="btn btn-maroon btn-sm" id="myMapsSignInBtn">Sign in free</button>' +
         "</div>";
       $("myMapsSignInBtn").addEventListener("click", function () {
         showAuthModal("Sign in free to open My VALUE MAPS.");
@@ -745,10 +709,10 @@
       if (!maps.length) {
         box.innerHTML =
           '<div class="card">' +
-          '<h2 style="margin:0 0 6px;font-size:1.15rem;color:var(--navy)">No saved maps yet</h2>' +
+          '<h2 style="margin:0 0 6px;font-size:1.15rem;color:var(--maroon)">No saved maps yet</h2>' +
           '<p style="margin:0 0 14px;font-size:14.5px;color:var(--text-muted)">' +
-          "Complete the 8 short questions to generate and save your first VALUE MAP.</p>" +
-          '<button type="button" class="btn btn-primary btn-sm" id="emptyStartBtn">Start my map — free, 3 minutes</button>' +
+          "Complete the 10 short questions to generate and save your first VALUE MAP.</p>" +
+          '<button type="button" class="btn btn-primary btn-sm" id="emptyStartBtn">Start my map — free, 4 minutes</button>' +
           "</div>";
         $("emptyStartBtn").addEventListener("click", startNewMap);
         return;
@@ -763,7 +727,7 @@
             '<div style="font-size:12px;color:var(--text-subtle);font-weight:600">' +
             formatDate(m.updated_at || m.created_at) +
             "</div>" +
-            '<h2 style="margin:2px 0 4px;font-size:1.08rem;color:var(--navy)">' +
+            '<h2 style="margin:2px 0 4px;font-size:1.08rem;color:var(--maroon)">' +
             escapeHtml(m.headline || "VALUE MAP") +
             "</h2>" +
             "</div>" +
@@ -775,7 +739,7 @@
             escapeHtml(m.value_statement || "") +
             "</p>" +
             '<div class="map-item-actions">' +
-            '<button type="button" class="btn btn-navy btn-sm" data-view-map="' +
+            '<button type="button" class="btn btn-maroon btn-sm" data-view-map="' +
             idx +
             '">View</button>' +
             '<button type="button" class="btn btn-outline btn-sm" data-copy-map="' +
@@ -846,10 +810,10 @@
     if (!state.user) {
       box.innerHTML =
         '<div class="card">' +
-        '<h2 style="margin:0 0 6px;color:var(--navy);font-size:1.2rem">Owner sign-in required</h2>' +
+        '<h2 style="margin:0 0 6px;color:var(--maroon);font-size:1.2rem">Owner sign-in required</h2>' +
         '<p style="margin:0 0 14px;color:var(--text-muted);font-size:14.5px">' +
         "This page is strictly restricted to the VALUE MAP owner account.</p>" +
-        '<button type="button" class="btn btn-navy btn-sm" id="adminSignInBtn">Sign in</button>' +
+        '<button type="button" class="btn btn-maroon btn-sm" id="adminSignInBtn">Sign in</button>' +
         "</div>";
       $("adminSignInBtn").addEventListener("click", function () {
         showAuthModal("Sign in with the owner email to access Admin.");
@@ -1122,7 +1086,7 @@
       renderAdmin();
     });
 
-    $("footerAdminLink").addEventListener("click", function (e) {
+    var _fal=$("footerAdminLink"); if(_fal) _fal.addEventListener("click", function (e) {
       e.preventDefault();
       showView("admin");
       renderAdmin();
@@ -1211,7 +1175,7 @@
           toast(res.message);
           renderFullResult(state.currentResult, false);
           showView("result");
-          S.logEvent("result_viewed", 8, { total: state.currentResult.total }, state.user);
+          S.logEvent("result_viewed", 10, { total: state.currentResult.total }, state.user);
           return;
         }
         notice.className = "status-notice ok";
@@ -1228,7 +1192,7 @@
       S.logEvent("continue_without_saving", 8, null, null);
       renderFullResult(state.currentResult, true);
       showView("result");
-      S.logEvent("result_viewed", 8, { total: state.currentResult.total, anonymous: true }, null);
+      S.logEvent("result_viewed", 10, { total: state.currentResult.total, anonymous: true }, null);
     });
 
     // Result actions
@@ -1255,6 +1219,7 @@
       });
     });
 
+    var _pb=$("btnPrintMap"); if(_pb) _pb.addEventListener("click",function(){window.print();});
     $("btnResultMyMaps").addEventListener("click", function () {
       showView("my-maps");
       renderMyMaps();
@@ -1350,7 +1315,7 @@
         renderFullResult(autoResult, false);
         showView("result");
         toast("Welcome back — your VALUE MAP is saved!");
-        S.logEvent("result_viewed", 8, { total: autoResult.total, post_auth: true }, state.user);
+        S.logEvent("result_viewed", 10, { total: autoResult.total, post_auth: true }, state.user);
         return;
       } catch (err) {
         console.warn("Auto-save after sign-in failed:", err);
