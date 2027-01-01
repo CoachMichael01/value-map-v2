@@ -191,7 +191,11 @@
           (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) ||
           (u.email ? u.email.split("@")[0] : "Member"),
         marketingConsent: Boolean(p.marketing_consent),
-        isAdmin: Boolean(p.is_admin),
+        // Admin requires BOTH the owner email and the DB is_admin flag.
+        // RLS enforces the same rule server-side (see supabase-admin-v12.sql).
+        isAdmin: Boolean(p.is_admin) &&
+          String(u.email || "").toLowerCase() ===
+            String(CFG.OWNER_EMAIL || "").toLowerCase(),
       };
     }
     return safeJsonParse(localStorage.getItem(KEYS.LOCAL_USER), null);
@@ -410,29 +414,56 @@
     }
   }
 
+  // --- Leads (ladder intent; only for signed-in users, RLS own-row insert) ---
+  async function recordLead(interestType, user) {
+    if (!user || getMode() !== "supabase") return;
+    try {
+      await supabaseClient.from("leads").insert({
+        user_id: user.id,
+        interest_type: String(interestType || "general").slice(0, 60),
+        consented: Boolean(user.marketingConsent),
+        follow_up_status: "new",
+      });
+    } catch (e) { /* never block conversion click */ }
+  }
+
   // --- Owner-only Admin Data ---
   async function getAdminOverview(user) {
-    if (!user || !user.isAdmin) {
+    if (!user || !user.isAdmin ||
+        String(user.email || "").toLowerCase() !==
+          String(CFG.OWNER_EMAIL || "").toLowerCase()) {
       var err = new Error("Access denied. This page is restricted to the VALUE MAP owner.");
       err.code = "FORBIDDEN";
       throw err;
     }
 
     if (getMode() === "supabase") {
-      var [profilesRes, mapsRes, eventsRes] = await Promise.all([
-        supabaseClient.from("profiles").select("*").order("created_at", { ascending: false }),
-        supabaseClient.from("value_maps").select("*").order("created_at", { ascending: false }),
-        supabaseClient.from("events").select("*").order("created_at", { ascending: false }).limit(2000),
+      // Privacy-minimal columns only: no answers/first_offer payloads in list view.
+      var [profilesRes, mapsRes, eventsRes, leadsRes] = await Promise.all([
+        supabaseClient.from("profiles")
+          .select("id,name,email,marketing_consent,is_admin,is_test,created_at,last_sign_in_at")
+          .order("created_at", { ascending: false }).limit(1000),
+        supabaseClient.from("value_maps")
+          .select("id,user_id,total_score,headline,priority,proof_gap,utm,is_test,created_at,updated_at")
+          .order("created_at", { ascending: false }).limit(1000),
+        supabaseClient.from("events")
+          .select("event_name,step,meta,session_id,user_id,is_test,created_at")
+          .order("created_at", { ascending: false }).limit(5000),
+        supabaseClient.from("leads")
+          .select("id,user_id,interest_type,follow_up_status,consented,created_at")
+          .order("created_at", { ascending: false }).limit(1000),
       ]);
       if (profilesRes.error) throw profilesRes.error;
       if (mapsRes.error) throw mapsRes.error;
       if (eventsRes.error) throw eventsRes.error;
-
       return {
         mode: "supabase",
         profiles: profilesRes.data || [],
         maps: mapsRes.data || [],
         events: eventsRes.data || [],
+        // Leads may be empty/blocked until v12 SQL policies run; never break admin.
+        leads: leadsRes.error ? [] : (leadsRes.data || []),
+        leadsWarning: leadsRes.error ? leadsRes.error.message : null,
       };
     }
 
@@ -441,6 +472,7 @@
     var localUser = safeJsonParse(localStorage.getItem(KEYS.LOCAL_USER), null);
     return {
       mode: "local",
+      leads: [],
       profiles: localUser
         ? [
             {
@@ -478,6 +510,7 @@
     saveMap: saveMap,
     listMyMaps: listMyMaps,
     logEvent: logEvent,
+    recordLead: recordLead,
     getAdminOverview: getAdminOverview,
   };
 })(window);

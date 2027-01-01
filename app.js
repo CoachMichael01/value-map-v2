@@ -188,6 +188,7 @@
     renderFullResult(result, false);
     showView("result");
     toast(savedOk ? "Welcome back — your VALUE MAP is saved!" : "Welcome back — your map is here; saving will retry.");
+    if (savedOk) S.logEvent("map_saved", 10, { total: result.total, post_auth: true }, state.user);
     S.logEvent("result_viewed", 10, { total: result.total, post_auth: true, saved: savedOk }, state.user);
     return true;
   }
@@ -512,6 +513,7 @@
       try {
         var saved = await S.saveMap(result, state.user, state.editingMapId);
         if (saved && saved.id) state.editingMapId = saved.id;
+        S.logEvent("map_saved", 10, { total: result.total }, state.user);
         toast("VALUE MAP saved to your account.");
       } catch (err) {
         toast(err.message || "Could not save right now; showing your result.");
@@ -530,6 +532,7 @@
     notice.hidden = true;
     showView("teaser");
     S.logEvent("teaser_viewed", 10, { total: result.total }, state.user);
+    S.logEvent("map_completed", 10, { total: result.total, gap: result.priority && result.priority.stage, archetype: result.archetype || result.headline }, state.user);
   }
 
   // --- FULL RESULT ---
@@ -566,7 +569,7 @@
       var href=x.url||waLink("Hello Coach Michael, I completed my VALUE MAP ("+r.total+"/50). I want to enquire about "+x.title+" ("+x.price+"). My #1 gap: "+r.priority.stage+".");
       return '<article class="v5-rung'+(x.recommended?' recommended':'')+'"><div class="v5-rung-step">'+(i+1)+' · '+escapeHtml(x.step)+(x.recommended?' <b>Recommended for you</b>':'')+'</div>'
       +'<h3>'+escapeHtml(x.title)+'</h3><div class="v5-price">'+escapeHtml(x.price)+'</div><p>'+escapeHtml(x.detail)+'</p>'
-      +'<a class="btn '+(x.recommended?'btn-primary':'btn-outline')+' btn-block" target="_blank" rel="noopener noreferrer" href="'+escapeHtml(href)+'">'+escapeHtml(x.cta)+'</a></article>';
+      +'<a class="btn '+(x.recommended?'btn-primary':'btn-outline')+' btn-block" data-ladder="'+escapeHtml(x.kind)+'" target="_blank" rel="noopener noreferrer" href="'+escapeHtml(href)+'">'+escapeHtml(x.cta)+'</a></article>';
     }).join("");
     var snapshot='<section class="v5-hero"><div class="v5-hero-top"><span class="result-badge">Your Value Session · VALUE MAP</span></div>'
       +'<div class="v5-hero-grid"><div class="v5-dial" role="img" aria-label="Score '+r.total+' out of 50"><span class="dial-logo">'+VM_LOGO+'</span><svg class="dial-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="v5-dial-bg"/><circle cx="60" cy="60" r="52" class="v5-dial-fill" stroke-dasharray="'+dash+' '+circ.toFixed(1)+'"/></svg><div><strong>'+r.total+'</strong><span>/ 50</span><small>'+pct+'% packaged value</small></div></div>'
@@ -620,6 +623,17 @@
     });});
     var cta=$("btnNextStepCta");
     if(cta && r.nextStep && r.nextStep.kind==="audit"){cta.href=E.buildAuditWhatsAppUrl(r,CFG.WHATSAPP_NUMBER);}
+    root.querySelectorAll("[data-ladder]").forEach(function(a){
+      a.addEventListener("click",function(){
+        var kind=a.getAttribute("data-ladder");
+        S.logEvent("ladder_click",null,{kind:kind,total:r.total,gap:r.priority&&r.priority.stage},state.user);
+        if(kind==="clinic")S.logEvent("clinic_click",null,{total:r.total},state.user);
+        if(kind==="audit")S.logEvent("audit_whatsapp_click",null,{source:"ladder"},state.user);
+        if(kind==="mentorship")S.logEvent("mentorship_click",null,{total:r.total},state.user);
+        if(kind==="book1"||kind==="book2")S.logEvent("book_click",null,{book:kind,source:"ladder"},state.user);
+        if(S.recordLead)S.recordLead(kind,state.user);
+      });
+    });
   }
 
   function renderFullResult(result, isAnonymous) {
@@ -906,156 +920,171 @@
     }
   }
 
+  function maskEmail(email) {
+    var e = String(email || "");
+    var at = e.indexOf("@");
+    if (at < 1) return "—";
+    return e.slice(0, 1) + "***" + e.slice(at);
+  }
+  function topCounts(items, keyFn, limit) {
+    var counts = {};
+    items.forEach(function (it) {
+      var k = keyFn(it);
+      if (k) counts[k] = (counts[k] || 0) + 1;
+    });
+    return Object.keys(counts)
+      .sort(function (a, b) { return counts[b] - counts[a]; })
+      .slice(0, limit || 5)
+      .map(function (k) { return { label: k, count: counts[k] }; });
+  }
+  function barList(title, rows) {
+    var max = rows.length ? rows[0].count : 1;
+    return '<div class="card"><h3 style="margin:0 0 10px">' + escapeHtml(title) + "</h3>" +
+      (rows.length ? rows.map(function (r) {
+        return '<div style="display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13.5px">' +
+          '<span style="flex:0 0 42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escapeHtml(r.label) + "</span>" +
+          '<span style="flex:1;background:var(--cream,#FFF8EB);border-radius:6px;overflow:hidden"><span style="display:block;height:12px;background:var(--gold,#C9A24B);width:' + Math.round((r.count / max) * 100) + '%"></span></span>' +
+          "<strong>" + r.count + "</strong></div>";
+      }).join("") : '<p style="color:var(--text-muted);margin:0">No data yet.</p>') + "</div>";
+  }
+
   function drawAdminUI() {
     var box = $("adminContent");
     var data = state.adminData;
     if (!data) return;
-
-    var profiles = data.profiles || [];
-    var maps = data.maps || [];
-    var events = data.events || [];
-
+    var profiles = data.profiles || [], maps = data.maps || [],
+        events = data.events || [], leads = data.leads || [];
     if (state.adminExcludeTest && data.mode === "supabase") {
-      profiles = profiles.filter(function (p) {
-        return !p.is_test;
-      });
-      maps = maps.filter(function (m) {
-        return !m.is_test;
-      });
-      events = events.filter(function (e) {
-        return !e.is_test;
-      });
+      profiles = profiles.filter(function (x) { return !x.is_test; });
+      maps = maps.filter(function (x) { return !x.is_test; });
+      events = events.filter(function (x) { return !x.is_test; });
     }
-
-    var profileById = {};
-    profiles.forEach(function (p) {
-      profileById[p.id] = p;
-    });
-
-    var countEvent = function (name) {
+    var now = Date.now(), DAY = 86400000;
+    var since = function (rows, ms) {
+      return rows.filter(function (r) { return now - new Date(r.created_at).getTime() <= ms; }).length;
+    };
+    var evSince = function (name, ms) {
       return events.filter(function (e) {
-        return e.event_name === name;
+        return e.event_name === name && now - new Date(e.created_at).getTime() <= ms;
       }).length;
     };
-
+    var countEvent = function (name) {
+      return events.filter(function (e) { return e.event_name === name; }).length;
+    };
+    var ladderKind = function (kind) {
+      return events.filter(function (e) {
+        return e.event_name === "ladder_click" && e.meta && e.meta.kind === kind;
+      }).length;
+    };
     var started = countEvent("start_map");
-    var completed = countEvent("teaser_viewed");
+    var completed = countEvent("map_completed") || countEvent("teaser_viewed");
     var signIns = countEvent("signin_completed");
-    var auditClicks = countEvent("audit_whatsapp_click");
-    var bookClicks = countEvent("book_click");
-    var completionPct = started ? Math.round((completed / started) * 100) : 0;
-    var signInPct = completed ? Math.round((signIns / completed) * 100) : 0;
+    var savedMaps = maps.length;
+    var pct = function (a, b) { return b ? Math.round((a / b) * 100) + "%" : "—"; };
+    var avgScore = maps.length
+      ? (maps.reduce(function (a, m) { return a + (m.total_score || 0); }, 0) / maps.length).toFixed(1)
+      : "—";
+    var bands = topCounts(maps, function (m) {
+      var t = m.total_score || 0;
+      return t <= 15 ? "0–15 Starting" : t <= 25 ? "16–25 Promising" : t <= 35 ? "26–35 Packaging" : "36–50 Buyable";
+    }, 4);
+    var gaps = topCounts(maps, function (m) {
+      return (m.priority && m.priority.stage) || null;
+    }, 5);
+    var archetypes = topCounts(maps, function (m) { return m.headline || null; }, 5);
+    var funnel = [
+      { label: "Page views", count: countEvent("page_view") },
+      { label: "Started map", count: started },
+      { label: "Completed map", count: completed },
+      { label: "Signed in", count: signIns },
+      { label: "Saved map", count: savedMaps },
+      { label: "Shared", count: countEvent("share_click") },
+      { label: "Ladder click", count: countEvent("ladder_click") },
+    ];
+    var profileById = {};
+    profiles.forEach(function (pr) { profileById[pr.id] = pr; });
 
     var q = state.adminSearch.trim().toLowerCase();
     var filteredMaps = maps.filter(function (m) {
       if (!q) return true;
-      var p = profileById[m.user_id] || {};
-      var hay = [
-        p.name || m.user_name || "",
-        p.email || m.user_email || "",
-        m.headline || "",
-        m.proof_gap || "",
-        m.utm ? JSON.stringify(m.utm) : "",
-      ]
-        .join(" ")
-        .toLowerCase();
-      return hay.indexOf(q) !== -1;
-    });
+      var pr = profileById[m.user_id] || {};
+      return [pr.name || "", pr.email || "", m.headline || "", m.proof_gap || ""]
+        .join(" ").toLowerCase().indexOf(q) !== -1;
+    }).slice(0, 50);
 
-    var rowsHtml = filteredMaps.length
-      ? filteredMaps
-          .map(function (m, idx) {
-            var p = profileById[m.user_id] || {};
-            var name = p.name || m.user_name || "—";
-            var email = p.email || m.user_email || "—";
-            var consent = (p.marketing_consent || m.marketing_consent) ? "Yes" : "No";
-            var source =
-              m.utm && m.utm.utm_source ? m.utm.utm_source : "direct";
-            var testTag = m.is_test ? ' <span class="badge-test">test</span>' : "";
-            return (
-              '<tr class="clickable" data-admin-map="' +
-              idx +
-              '">' +
-              "<td><strong>" +
-              escapeHtml(name) +
-              "</strong>" +
-              testTag +
-              "<br/><span style='color:var(--text-muted);font-size:12px'>" +
-              escapeHtml(email) +
-              "</span></td>" +
-              "<td>" +
-              formatDate(m.created_at) +
-              "</td>" +
-              "<td><strong>" +
-              escapeHtml(m.total_score) +
-              "/50</strong></td>" +
-              "<td>" +
-              escapeHtml(m.headline || "") +
-              "</td>" +
-              "<td>" +
-              escapeHtml((m.proof_gap || "").slice(0, 70)) +
-              "</td>" +
-              "<td>" +
-              consent +
-              "</td>" +
-              "<td>" +
-              escapeHtml(source) +
-              "</td>" +
-              "</tr>"
-            );
-          })
-          .join("")
-      : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:18px">No matching records yet.</td></tr>';
+    var rowsHtml = filteredMaps.length ? filteredMaps.map(function (m) {
+      var pr = profileById[m.user_id] || {};
+      return "<tr><td><strong>" + escapeHtml(pr.name || "—") + "</strong><br/><span style='color:var(--text-muted);font-size:12px'>" +
+        escapeHtml(maskEmail(pr.email)) + "</span></td><td>" + formatDate(m.created_at) +
+        "</td><td><strong>" + escapeHtml(m.total_score) + "/50</strong></td><td>" +
+        escapeHtml(m.headline || "") + "</td><td>" +
+        escapeHtml((m.priority && m.priority.stage) || "") + "</td><td>" +
+        ((pr.marketing_consent) ? "Yes" : "No") + "</td></tr>";
+    }).join("") : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:18px">No saved maps yet.</td></tr>';
+
+    var recentUsers = profiles.slice(0, 10).map(function (pr) {
+      return "<tr><td><strong>" + escapeHtml(pr.name || "—") + "</strong><br/><span style='color:var(--text-muted);font-size:12px'>" +
+        escapeHtml(maskEmail(pr.email)) + "</span></td><td>" + formatDate(pr.created_at) +
+        "</td><td>" + (pr.last_sign_in_at ? formatDate(pr.last_sign_in_at) : "—") +
+        "</td><td>" + (pr.marketing_consent ? "Yes" : "No") + "</td></tr>";
+    }).join("") || '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:14px">No sign-ins yet.</td></tr>';
+
+    var leadRows = leads.slice(0, 20).map(function (l) {
+      var pr = profileById[l.user_id] || {};
+      return "<tr><td>" + escapeHtml(l.interest_type) + "</td><td>" +
+        escapeHtml(maskEmail(pr.email)) + "</td><td>" + formatDate(l.created_at) +
+        "</td><td>" + escapeHtml(l.follow_up_status || "new") + "</td></tr>";
+    }).join("") || '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:14px">No leads yet — ladder clicks by signed-in users appear here.</td></tr>';
 
     box.innerHTML =
       (data.mode === "local"
-        ? '<div class="status-notice warn" style="margin-bottom:12px"><strong>Local preview data only:</strong> These numbers are stored only in this browser and are NOT live production traction.</div>'
-        : "") +
+        ? '<div class="status-notice warn" style="margin-bottom:12px"><strong>Local preview data only</strong> — not live production numbers.</div>' : "") +
+      (data.leadsWarning
+        ? '<div class="status-notice warn" style="margin-bottom:12px">Leads table not readable yet — run supabase-admin-v12.sql in Supabase SQL Editor.</div>' : "") +
       '<div class="stats-grid">' +
-      statCard("Total Users", profiles.length) +
-      statCard("Maps Started", started) +
-      statCard("Maps Completed", completed) +
-      statCard("Sign-ins", signIns) +
-      statCard("Completion %", completionPct + "%") +
-      statCard("Sign-in %", signInPct + "%") +
-      statCard("Audit Clicks", auditClicks) +
-      statCard("Book Clicks", bookClicks) +
+      statCard("Users (today / 7d / total)", since(profiles, DAY) + " / " + since(profiles, 7 * DAY) + " / " + profiles.length) +
+      statCard("Started (7d / total)", evSince("start_map", 7 * DAY) + " / " + started) +
+      statCard("Completed (7d / total)", (evSince("map_completed", 7 * DAY) || evSince("teaser_viewed", 7 * DAY)) + " / " + completed) +
+      statCard("Saved maps", savedMaps) +
+      statCard("Completion %", pct(completed, started)) +
+      statCard("Sign-in % of completed", pct(signIns, completed)) +
+      statCard("Avg score /50", avgScore) +
+      statCard("Leads", leads.length) +
       "</div>" +
-      '<div class="card">' +
-      '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">' +
-      '<input type="search" id="adminSearchInput" class="input" style="max-width:340px" placeholder="Search name, email, headline, source…" value="' +
-      escapeHtml(state.adminSearch) +
-      '" />' +
-      '<label class="checkbox-row" style="margin:0">' +
-      '<input type="checkbox" id="adminExcludeTestChk" ' +
-      (state.adminExcludeTest ? "checked" : "") +
-      " />" +
-      "<span>Exclude test records</span></label>" +
+      '<div class="stats-grid">' +
+      statCard("Book clicks", countEvent("book_click")) +
+      statCard("Clinic clicks", countEvent("clinic_click") || ladderKind("clinic")) +
+      statCard("Audit clicks", countEvent("audit_whatsapp_click")) +
+      statCard("Mentorship clicks", countEvent("mentorship_click") || ladderKind("mentorship")) +
+      statCard("Shares", countEvent("share_click")) +
+      statCard("Ladder clicks (7d)", evSince("ladder_click", 7 * DAY)) +
       "</div>" +
-      '<div class="table-scroll">' +
-      '<table class="admin-table">' +
-      "<thead><tr>" +
-      "<th>User</th><th>Date</th><th>Score</th><th>Headline</th><th>Proof Gap</th><th>Consent</th><th>Source</th>" +
-      "</tr></thead>" +
-      "<tbody>" +
-      rowsHtml +
-      "</tbody></table></div>" +
-      '<p style="margin:10px 0 0;font-size:12.5px;color:var(--text-muted)">Tap any row to inspect the full VALUE MAP. Real numbers only.</p>' +
-      "</div>";
+      barList("Funnel (all time)", funnel) +
+      barList("Score bands (saved maps)", bands) +
+      barList("Top #1 gaps", gaps) +
+      barList("Top archetypes / headlines", archetypes) +
+      '<div class="card"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">' +
+      '<input type="search" id="adminSearchInput" class="input" style="max-width:340px" placeholder="Search name, email, headline…" value="' + escapeHtml(state.adminSearch) + '" />' +
+      '<label class="checkbox-row" style="margin:0"><input type="checkbox" id="adminExcludeTestChk" ' +
+      (state.adminExcludeTest ? "checked" : "") + " /><span>Exclude test records</span></label></div>" +
+      '<h3 style="margin:0 0 8px">Recent saved maps (privacy-minimal)</h3>' +
+      '<div class="table-scroll"><table class="admin-table"><thead><tr><th>User</th><th>Date</th><th>Score</th><th>Headline</th><th>#1 gap</th><th>Consent</th></tr></thead><tbody>' +
+      rowsHtml + "</tbody></table></div></div>" +
+      '<div class="card"><h3 style="margin:0 0 8px">Recent sign-ins</h3>' +
+      '<div class="table-scroll"><table class="admin-table"><thead><tr><th>User</th><th>Joined</th><th>Last sign-in</th><th>Consent</th></tr></thead><tbody>' +
+      recentUsers + "</tbody></table></div></div>" +
+      '<div class="card"><h3 style="margin:0 0 8px">Leads — ladder intent</h3>' +
+      '<div class="table-scroll"><table class="admin-table"><thead><tr><th>Interest</th><th>User</th><th>Date</th><th>Status</th></tr></thead><tbody>' +
+      leadRows + "</tbody></table></div>" +
+      '<p style="margin:10px 0 0;font-size:12.5px;color:var(--text-muted)">Emails masked in lists. Full records stay in Supabase Table Editor, owner account only.</p></div>';
 
     $("adminSearchInput").addEventListener("input", function (e) {
-      state.adminSearch = e.target.value;
-      drawAdminUI();
+      state.adminSearch = e.target.value; drawAdminUI();
+      var inp = $("adminSearchInput"); inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
     });
     $("adminExcludeTestChk").addEventListener("change", function (e) {
-      state.adminExcludeTest = e.target.checked;
-      drawAdminUI();
-    });
-    box.querySelectorAll("[data-admin-map]").forEach(function (tr) {
-      tr.addEventListener("click", function () {
-        var row = filteredMaps[Number(tr.getAttribute("data-admin-map"))];
-        openModal("Saved VALUE MAP Detail", renderResultMarkup(hydrateResultFromRow(row)));
-      });
+      state.adminExcludeTest = e.target.checked; drawAdminUI();
     });
   }
 
@@ -1086,6 +1115,7 @@
       fallbackCopy(txt);
     }
     S.logEvent("copy_map", null, { total: result.total }, state.user);
+    S.logEvent("share_click", null, { channel: "copy" }, state.user);
   }
 
   function fallbackCopy(txt) {
@@ -1267,6 +1297,7 @@
 
     $("btnShareWhatsApp").addEventListener("click", function () {
       S.logEvent("whatsapp_share", null, { source: "result" }, state.user);
+      S.logEvent("share_click", null, { channel: "whatsapp" }, state.user);
     });
 
     $("btnAuditWhatsApp").addEventListener("click", function () {
