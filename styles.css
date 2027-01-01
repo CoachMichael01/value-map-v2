@@ -1520,3 +1520,24 @@ body{letter-spacing:-.006em;text-rendering:optimizeLegibility;-webkit-font-smoot
 @media print{.v6-share-card{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
 .hero-owner span{display:block;margin-top:3px;font-size:.82em;letter-spacing:.08em;text-transform:uppercase;opacity:.82}
+
+/* ===== V9 dial + mobile overflow fix ===== */
+html,body{max-width:100%;overflow-x:hidden}
+.v5-hero{max-width:100%;box-sizing:border-box;overflow:hidden}
+.v5-hero-grid{grid-template-columns:132px minmax(0,1fr)}
+.v5-hero-grid>*{min-width:0;max-width:100%}
+.v5-hero h1,.v5-statement,.v5-verdict{overflow-wrap:break-word;word-break:normal;max-width:100%}
+.v5-hero-chips span{max-width:100%;overflow-wrap:break-word}
+.v5-dial{flex:none;margin-bottom:40px}
+.v5-dial>svg.dial-ring{width:132px;height:132px;transform:rotate(-90deg);display:block}
+.v5-dial .dial-logo{position:absolute;top:auto;bottom:-38px;left:50%;transform:translateX(-50%);z-index:2;line-height:0}
+.v5-dial .vm-logo-dial{width:30px;height:30px}
+.v5-dial>div{padding-top:0}
+.v5-dial strong{font-size:42px}
+@media(max-width:560px){
+ .v5-hero-grid{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:left}
+ .v5-hero-grid>div:last-child{width:100%}
+ .v5-dial{margin:0 auto 40px}
+ .v5-hero h1{font-size:clamp(1.45rem,7vw,2rem)}
+ .v5-hero{padding:22px 16px}
+}
