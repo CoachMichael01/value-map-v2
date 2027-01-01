@@ -15,6 +15,7 @@
     LOCAL_EVENTS: "vm_local_events_v1",
     LOCAL_USER: "vm_local_user_v1",
     PENDING_CONSENT: "vm_pending_consent_v1",
+    PENDING_AUTH: "vm_pending_auth_v1",
   };
 
   var supabaseClient = null;
@@ -140,6 +141,34 @@
     return v === "1" ? true : v === "0" ? false : null;
   }
 
+  // --- Pending auth return (survives Google/magic-link redirect) ---
+  function savePendingAuth(payload) {
+    try {
+      localStorage.setItem(
+        KEYS.PENDING_AUTH,
+        JSON.stringify(Object.assign({}, payload || {}, { savedAt: new Date().toISOString() }))
+      );
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function loadPendingAuth() {
+    return safeJsonParse(localStorage.getItem(KEYS.PENDING_AUTH), null);
+  }
+  function clearPendingAuth() {
+    try { localStorage.removeItem(KEYS.PENDING_AUTH); } catch (e) {}
+  }
+  function getAuthRedirectTo() {
+    var host = window.location.hostname || "";
+    if (host === "localhost" || host === "127.0.0.1" || host === "") {
+      return window.location.origin + window.location.pathname;
+    }
+    // Production always returns to the current VALUE MAP home, never the old
+    // coachmichael.netlify.app deployment (Supabase Site URL fallback).
+    return "https://myvaluemap.netlify.app/";
+  }
+
   // --- Auth ---
   async function getCurrentUser() {
     if (getMode() === "supabase") {
@@ -189,7 +218,7 @@
   async function signInWithGoogle(marketingConsent) {
     setPendingConsent(Boolean(marketingConsent));
     if (getMode() === "supabase") {
-      var redirectTo = window.location.origin + window.location.pathname;
+      var redirectTo = getAuthRedirectTo();
       var res = await supabaseClient.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo: redirectTo },
@@ -212,7 +241,7 @@
     }
     setPendingConsent(Boolean(marketingConsent));
     if (getMode() === "supabase") {
-      var redirectTo = window.location.origin + window.location.pathname;
+      var redirectTo = getAuthRedirectTo();
       var res = await supabaseClient.auth.signInWithOtp({
         email: cleanEmail,
         options: { emailRedirectTo: redirectTo },
@@ -436,6 +465,10 @@
     loadDraft: loadDraft,
     clearDraft: clearDraft,
     consumePendingConsent: consumePendingConsent,
+    savePendingAuth: savePendingAuth,
+    loadPendingAuth: loadPendingAuth,
+    clearPendingAuth: clearPendingAuth,
+    getAuthRedirectTo: getAuthRedirectTo,
     getCurrentUser: getCurrentUser,
     syncProfileAfterSignIn: syncProfileAfterSignIn,
     signInWithGoogle: signInWithGoogle,

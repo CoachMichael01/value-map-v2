@@ -135,6 +135,63 @@
     }
   }
 
+  function currentChecklist(result) {
+    if (!result) return {};
+    try { return JSON.parse(localStorage.getItem(checklistKey(result)) || "{}"); } catch (e) { return {}; }
+  }
+  // Stash everything needed to restore the exact result after an auth redirect.
+  // Called before EVERY Google/magic-link sign-in entry point.
+  function stashPendingAuth(intent) {
+    var result = state.currentResult || null;
+    var answers = (result && result.answers) ? result.answers : state.answers;
+    // If answers are complete but no result yet, generate so return lands on result.
+    if (!result && answers && answers.q1 && answers.q8Goal && answers.q10Hours) {
+      try { result = E.generateMap(answers); state.currentResult = result; } catch (e) {}
+    }
+    persistDraft();
+    return S.savePendingAuth({
+      intent: intent || (result ? "save-result" : "sign-in"),
+      answers: answers,
+      result: result,
+      checklist: result ? currentChecklist(result) : {},
+      checklistKey: result ? checklistKey(result) : null,
+      editingMapId: state.editingMapId || null,
+      stepIndex: state.stepIndex,
+      view: state.view,
+    });
+  }
+  async function restorePendingAuth(pending) {
+    if (!pending || !pending.answers) return false;
+    state.answers = Object.assign(emptyAnswers(), pending.answers);
+    state.editingMapId = pending.editingMapId || null;
+    var result = pending.result && pending.result.total !== undefined
+      ? pending.result
+      : E.generateMap(state.answers);
+    state.currentResult = result;
+    // Restore checklist ticks exactly as left.
+    if (pending.checklist && Object.keys(pending.checklist).length) {
+      try {
+        localStorage.setItem(pending.checklistKey || checklistKey(result), JSON.stringify(pending.checklist));
+      } catch (e) {}
+    }
+    persistDraft();
+    var savedOk = false;
+    try {
+      var saved = await S.saveMap(result, state.user, state.editingMapId);
+      if (saved && saved.id) state.editingMapId = saved.id;
+      savedOk = true;
+    } catch (err) {
+      console.warn("Save after sign-in failed; keeping pending map on device:", err);
+    }
+    // Clear pending only after cloud/My Maps save succeeds; otherwise keep for retry.
+    if (savedOk) S.clearPendingAuth();
+    renderFullResult(result, false);
+    showView("result");
+    toast(savedOk ? "Welcome back — your VALUE MAP is saved!" : "Welcome back — your map is here; saving will retry.");
+    S.logEvent("result_viewed", 10, { total: result.total, post_auth: true, saved: savedOk }, state.user);
+    return true;
+  }
+
   function hasMeaningfulDraft(draft) {
     if (!draft || !draft.answers) return false;
     var a = draft.answers;
@@ -599,9 +656,10 @@
       "</form>" +
       '<div id="modalAuthNotice" class="status-notice" hidden></div>';
 
-    openModal("Sign in free", html);
+    openModal(state.currentResult ? "Save my map" : "Sign in free", html);
 
     $("modalGoogleBtn").addEventListener("click", async function () {
+      stashPendingAuth(state.currentResult ? "save-result" : "sign-in");
       S.logEvent("signin_started", null, { provider: "google" }, state.user);
       var consent = $("modalMarketingConsent").checked;
       var notice = $("modalAuthNotice");
@@ -624,6 +682,7 @@
       var email = $("modalEmailInput").value.trim();
       var consent = $("modalMarketingConsent").checked;
       var notice = $("modalAuthNotice");
+      stashPendingAuth(state.currentResult ? "save-result" : "sign-in");
       S.logEvent("signin_started", null, { provider: "magic_link" }, state.user);
       try {
         var res = await S.signInWithMagicLink(email, consent);
@@ -633,6 +692,7 @@
           S.logEvent("signin_completed", null, { mode: S.getMode() }, state.user);
           if (state.currentResult) {
             await S.saveMap(state.currentResult, state.user, state.editingMapId);
+            S.clearPendingAuth();
           }
           closeModal();
           toast(res.message);
@@ -1102,7 +1162,7 @@
       var d = S.loadDraft();
       if (d && d.answers) {
         state.answers = Object.assign(emptyAnswers(), d.answers);
-        state.stepIndex = Math.min(7, Math.max(0, d.stepIndex || 0));
+        state.stepIndex = Math.min(E.QUESTIONS.length - 1, Math.max(0, d.stepIndex || 0));
         state.editingMapId = d.editingMapId || null;
         showView("wizard");
         renderQuestion();
@@ -1141,6 +1201,7 @@
 
     // Teaser auth
     $("btnTeaserGoogle").addEventListener("click", async function () {
+      stashPendingAuth("save-result");
       S.logEvent("signin_started", 8, { provider: "google" }, state.user);
       var consent = $("teaserMarketingConsent").checked;
       var notice = $("teaserAuthNotice");
@@ -1163,6 +1224,7 @@
       var email = $("teaserEmailInput").value.trim();
       var consent = $("teaserMarketingConsent").checked;
       var notice = $("teaserAuthNotice");
+      stashPendingAuth("save-result");
       S.logEvent("signin_started", 8, { provider: "magic_link" }, state.user);
       try {
         var res = await S.signInWithMagicLink(email, consent);
@@ -1173,6 +1235,7 @@
           if (state.currentResult) {
             var saved = await S.saveMap(state.currentResult, state.user, state.editingMapId);
             if (saved && saved.id) state.editingMapId = saved.id;
+            S.clearPendingAuth();
           }
           toast(res.message);
           renderFullResult(state.currentResult, false);
@@ -1228,7 +1291,7 @@
     });
 
     $("btnResultSignIn").addEventListener("click", function () {
-      showAuthModal("Sign in free to save this VALUE MAP and return anytime.");
+      showAuthModal("Save my map — sign in free and return to this exact result anytime.");
     });
 
     $("btnStartAgain").addEventListener("click", function () {
@@ -1301,27 +1364,22 @@
       return;
     }
 
-    // If returning right after Supabase OAuth/Magic Link redirect with a full draft, save & reveal!
+    // Returning after Google/magic-link redirect: restore exact pending result,
+    // no refill. Pending was stashed before sign-in (answers+result+checklist).
+    var pendingAuth = S.loadPendingAuth();
+    if (state.user && pendingAuth && pendingAuth.answers && (pendingAuth.result || pendingAuth.answers.q10Hours)) {
+      if (await restorePendingAuth(pendingAuth)) return;
+    }
+    // Legacy draft fallback (10 questions => stepIndex 9, was wrongly 7).
     if (
       hasMeaningfulDraft(draft) &&
       state.user &&
-      draft.stepIndex === 7 &&
       draft.answers &&
-      draft.answers.q8Goal
+      draft.answers.q8Goal &&
+      draft.answers.q10Hours
     ) {
-      state.answers = Object.assign(emptyAnswers(), draft.answers);
-      var autoResult = E.generateMap(state.answers);
-      try {
-        var saved = await S.saveMap(autoResult, state.user, draft.editingMapId || null);
-        state.editingMapId = saved && saved.id ? saved.id : null;
-        renderFullResult(autoResult, false);
-        showView("result");
-        toast("Welcome back — your VALUE MAP is saved!");
-        S.logEvent("result_viewed", 10, { total: autoResult.total, post_auth: true }, state.user);
-        return;
-      } catch (err) {
-        console.warn("Auto-save after sign-in failed:", err);
-      }
+      var legacy = { answers: draft.answers, editingMapId: draft.editingMapId || null, checklist: {} };
+      if (await restorePendingAuth(legacy)) return;
     }
 
     S.logEvent("page_view", null, { path: window.location.pathname }, state.user);
