@@ -1393,7 +1393,7 @@ select {
 .locked-sample{filter:blur(2.5px);opacity:.75;user-select:none;font-size:14px}
 @media print{header,footer,.vm-tabs,.action-grid,#resultSavePrompt,.site-header{display:none!important}.vm-panel{display:block!important}.vm-panel[hidden]{display:block!important}body{background:#fff}}
 
-/* ===== V5 semi-consultancy ===== */
+/* ===== VALUE MAP result system ===== */
 .v5-hero{background:radial-gradient(120% 140% at 85% 0%,#7A1E2B 0%,#590817 55%,#3d0510 100%);color:#FFF8EB;border-radius:24px;padding:22px 20px;border-bottom:4px solid #C9A24B;box-shadow:0 18px 40px rgba(89,8,23,.28);margin-top:18px}
 .v5-hero-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#f4dca0}
 .v5-hero-grid{display:grid;grid-template-columns:132px 1fr;gap:18px;align-items:center;margin-top:14px}
@@ -1475,3 +1475,48 @@ select {
 .v5-sponsor p{font-size:14.5px;line-height:1.6;color:rgba(255,248,235,.9);margin:0}
 @media(max-width:560px){.v5-hero-grid{grid-template-columns:1fr;justify-items:start}.v5-dial{margin:0 auto}.v5-diag-grid,.v5-offer-grid,.v5-incl,.v5-weeks{grid-template-columns:1fr}.v5-day{grid-template-columns:58px 1fr;gap:10px}.v5-day-num strong{font-size:27px}.vm-tab{flex-basis:46%}.v5-price-box{grid-template-columns:1fr}}
 @media print{.v5-hero,.v5-sponsor,.v5-price-box,.v5-day-num{-webkit-print-color-adjust:exact;print-color-adjust:exact}.vm-tabs{display:none!important}}
+
+/* ===== V6 world-class polish ===== */
+:root{--maroon:#590817;--gold:#C9A24B;--cream:#FFF8EB}
+body{letter-spacing:-.006em;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+.vm-logo{display:block;flex:none;filter:drop-shadow(0 8px 18px rgba(0,0,0,.22))}
+.vm-logo-header{width:40px;height:40px}
+.vm-logo-footer{width:34px;height:34px}
+.vm-logo-hero{width:54px;height:54px}
+.vm-logo-dial{width:30px;height:30px;filter:none}
+.brand-sub{letter-spacing:.02em}
+.header-inner{min-height:66px}
+.hero{padding:42px 0 44px;background:radial-gradient(110% 150% at 88% -10%,#7A1E2B 0%,#590817 54%,#3d0510 100%)}
+.hero-brandline{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.hero-brandline .hero-eyebrow{margin:0}
+.hero-title{font-size:clamp(2.6rem,8vw,4.2rem);letter-spacing:.015em}
+.hero-tagline{font-size:clamp(1.18rem,3.4vw,1.5rem)}
+.hero-message{font-size:16.5px;line-height:1.65}
+.btn{border-radius:14px}
+.btn-primary{box-shadow:0 12px 28px rgba(201,162,75,.28)}
+.card{border-radius:20px}
+.section{padding-top:8px}
+.fine-print{font-size:12px;color:#8a7a5c}
+.dial-logo{position:absolute;top:9px;left:50%;transform:translateX(-50%);z-index:2;line-height:0}
+.v5-dial>div{padding-top:24px}
+.v5-dial strong{font-size:38px}
+.v5-hero{border-radius:28px;padding:26px 24px}
+.v5-verdict{border-radius:14px}
+.footer-brand{display:flex;align-items:center;gap:12px;line-height:1.45}
+.footer-brand strong{color:#fff;letter-spacing:.06em}
+.v6-share-card{margin-top:22px;background:radial-gradient(120% 150% at 90% 0%,#7A1E2B 0%,#590817 58%,#3d0510 100%);color:#FFF8EB;border:1px solid rgba(201,162,75,.65);border-bottom:5px solid #C9A24B;border-radius:26px;padding:24px;box-shadow:0 20px 44px rgba(89,8,23,.28)}
+.v6-share-brand{display:flex;align-items:center;gap:13px}
+.v6-share-brand .vm-logo{width:48px;height:48px}
+.v6-share-brand span{display:block;font-weight:800;letter-spacing:.1em;color:#fff}
+.v6-share-brand small{color:#f4dca0}
+.v6-share-score{display:flex;align-items:baseline;gap:8px;margin-top:20px}
+.v6-share-score strong{font-family:var(--font-serif);font-size:58px;line-height:1;color:#fff}
+.v6-share-score span{color:#f4dca0;font-weight:700}
+.v6-share-card h3{font-family:var(--font-serif);font-size:clamp(1.45rem,5vw,2rem);line-height:1.15;margin:10px 0;color:#fff}
+.v6-share-card p{font-size:15px;line-height:1.6;color:rgba(255,248,235,.92)}
+.v6-share-next{background:rgba(255,248,235,.1);border-left:4px solid #C9A24B;border-radius:12px;padding:11px 13px}
+.v6-share-card>small{color:rgba(255,248,235,.72)}
+@media(max-width:560px){.hero{padding:34px 0 38px}.vm-logo-hero{width:46px;height:46px}.v5-hero{padding:22px 18px;border-radius:24px}.v6-share-card{padding:20px}.header-inner{gap:6px}.nav-btn{padding:7px 9px}}
+@media print{.v6-share-card{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+.hero-owner span{display:block;margin-top:3px;font-size:.82em;letter-spacing:.08em;text-transform:uppercase;opacity:.82}

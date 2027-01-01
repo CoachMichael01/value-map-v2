@@ -1,5 +1,5 @@
 /* VALUE MAP — Main UI Controller
- * Connects Landing, 8-Question Wizard, Teaser, Auth Gate, Full Result, My VALUE MAPS, and Owner Admin.
+ * Connects Landing, 10-Question Value Session, Teaser, Auth Gate, Full Result, My VALUE MAPS, and Admin.
  */
 (function () {
   "use strict";
@@ -479,6 +479,7 @@
   function checklistKey(r){return "vm5-check-"+(r.total)+"-"+String(r.skillLabel||"").toLowerCase().replace(/[^a-z0-9]+/g,"-");}
   function loadChecks(r){try{return JSON.parse(localStorage.getItem(checklistKey(r))||"{}");}catch(e){return{};}}
   function waLink(text){var num=String(CFG.WHATSAPP_NUMBER||"2347032918904").replace(/\D/g,"");return "https://wa.me/"+num+"?text="+encodeURIComponent(text);}
+  var VM_LOGO='<svg class="vm-logo vm-logo-dial" viewBox="0 0 64 64" role="img" aria-label="VALUE MAP logo" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="15" fill="#590817"/><rect x="1.5" y="1.5" width="61" height="61" rx="14" fill="none" stroke="#C9A24B" stroke-opacity=".55" stroke-width="2"/><path d="M30 49V15l10 17 10-17v34" fill="none" stroke="#FFF8EB" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15l12 34L33 15" fill="none" stroke="#590817" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15l12 34L33 15" fill="none" stroke="#C9A24B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 32l10-17v34" fill="none" stroke="#590817" stroke-width="9.5" stroke-linecap="round"/><path d="M40 32l10-17v34" fill="none" stroke="#FFF8EB" stroke-width="6" stroke-linecap="round"/></svg>';
   function renderResultMarkup(r) {
     var d=r.diagnosis||{};
     var pct=Math.round(r.total/50*100);
@@ -510,11 +511,11 @@
       +'<h3>'+escapeHtml(x.title)+'</h3><div class="v5-price">'+escapeHtml(x.price)+'</div><p>'+escapeHtml(x.detail)+'</p>'
       +'<a class="btn '+(x.recommended?'btn-primary':'btn-outline')+' btn-block" target="_blank" rel="noopener noreferrer" href="'+escapeHtml(href)+'">'+escapeHtml(x.cta)+'</a></article>';
     }).join("");
-    var snapshot='<section class="v5-hero"><div class="v5-hero-top"><span class="result-badge">Semi-consultancy session · Your VALUE MAP</span><span>Free full map</span></div>'
-      +'<div class="v5-hero-grid"><div class="v5-dial" role="img" aria-label="Score '+r.total+' out of 50"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="v5-dial-bg"/><circle cx="60" cy="60" r="52" class="v5-dial-fill" stroke-dasharray="'+dash+' '+circ.toFixed(1)+'"/></svg><div><strong>'+r.total+'</strong><span>/ 50</span><small>'+pct+'% packaged value</small></div></div>'
+    var snapshot='<section class="v5-hero"><div class="v5-hero-top"><span class="result-badge">Your Value Session · VALUE MAP</span><span>CoachMichael Consult</span></div>'
+      +'<div class="v5-hero-grid"><div class="v5-dial"><span class="dial-logo">'+VM_LOGO+'</span> role="img" aria-label="Score '+r.total+' out of 50"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="v5-dial-bg"/><circle cx="60" cy="60" r="52" class="v5-dial-fill" stroke-dasharray="'+dash+' '+circ.toFixed(1)+'"/></svg><div><strong>'+r.total+'</strong><span>/ 50</span><small>'+pct+'% packaged value</small></div></div>'
       +'<div><h1>'+escapeHtml(r.archetype||r.headline)+'</h1><p class="v5-statement">“'+escapeHtml(r.valueStatement)+'”</p>'
       +'<div class="v5-hero-chips"><span>#1 gap: <b>'+escapeHtml(r.priority.stage)+' '+r.priority.score+'/10</b></span><span>Pricing <b>'+(r.pricingScore||"—")+'/10</b></span><span>Capacity <b>'+(r.capacityScore||"—")+'/10</b></span><span>AI risk <b>'+escapeHtml(r.aiRisk.level)+'</b></span></div>'
-      +'<p class="v5-verdict"><strong>Consultant verdict:</strong> '+escapeHtml(r.priority.title)+' — '+escapeHtml(d.moneyLeak||r.priority.reason)+'</p></div></div></section>';
+      +'<p class="v5-verdict"><strong>Consultant verdict — Ogunyemi Olamiposi Michael · Value Monetization Strategist, CoachMichael Consult:</strong> '+escapeHtml(r.priority.title)+' — '+escapeHtml(d.moneyLeak||r.priority.reason)+'</p></div></div></section>';
     var tabs='<div class="vm-tabs" role="tablist"><button type="button" class="vm-tab active" data-tab="map">1 · My Map</button><button type="button" class="vm-tab" data-tab="offer">2 · First Offer</button><button type="button" class="vm-tab" data-tab="plan">3 · 7-Day Plan</button><button type="button" class="vm-tab" data-tab="next">4 · Next Step</button></div>';
     var tabMap='<div class="vm-panel" data-panel="map"><div class="v5-section-head"><span>Diagnosis</span><h2>Why you are not paid yet — and what is already valuable</h2></div>'
       +'<div class="v5-diag-grid">'
@@ -543,7 +544,8 @@
       +'<p class="v5-ladder-intro">Your free map is complete — nothing essential is hidden. Paid steps buy judgement a template cannot give: your price, proof box and buyer messages reviewed by Coach Michael.</p>'
       +'<div class="v5-ladder">'+ladder+'</div>'
       +'<div class="v5-sponsor"><span>Sponsor view</span><strong>Free map → Book ₦5,000 → Clinic ₦10,000 → Audit ₦25,000 → Mentorship</strong><p>A revenue-generating funnel, not a free quiz: each rung solves the next gap. Cohort insight for partners — score bands, top gaps, pricing confidence and Day-7 completion, reported in anonymised aggregate only.</p></div></div>';
-    return snapshot+tabs+tabMap+tabOffer+tabPlan+tabNext;
+    var shareCard='<section class="v6-share-card" aria-label="VALUE MAP share card"><div class="v6-share-brand">'+VM_LOGO+'<div><span>VALUE MAP</span><small>Your Value Session · Ogunyemi Olamiposi Michael · Value Monetization Strategist · CoachMichael Consult</small></div></div><div class="v6-share-score"><strong>'+r.total+'</strong><span>/50 · '+pct+'% packaged value</span></div><h3>'+escapeHtml(r.archetype||r.headline)+'</h3><p><strong>#1 gap:</strong> '+escapeHtml(r.priority.stage)+' '+r.priority.score+'/10 · <strong>First offer:</strong> '+escapeHtml(r.firstOffer.title)+'</p><p class="v6-share-next"><strong>Next step:</strong> '+escapeHtml((r.nextStep||{}).title||"")+'</p><small>Discover what you know. See what it could become. · myvaluemap.netlify.app</small></section>';
+    return snapshot+tabs+tabMap+tabOffer+tabPlan+tabNext+shareCard;
   }
   function bindResultTabs(r){
     var root=$("resultContent"); if(!root) return;
@@ -810,13 +812,13 @@
     if (!state.user) {
       box.innerHTML =
         '<div class="card">' +
-        '<h2 style="margin:0 0 6px;color:var(--maroon);font-size:1.2rem">Owner sign-in required</h2>' +
+        '<h2 style="margin:0 0 6px;color:var(--maroon);font-size:1.2rem">Admin sign-in required</h2>' +
         '<p style="margin:0 0 14px;color:var(--text-muted);font-size:14.5px">' +
-        "This page is strictly restricted to the VALUE MAP owner account.</p>" +
+        "This page is restricted to the VALUE MAP admin account.</p>" +
         '<button type="button" class="btn btn-maroon btn-sm" id="adminSignInBtn">Sign in</button>' +
         "</div>";
       $("adminSignInBtn").addEventListener("click", function () {
-        showAuthModal("Sign in with the owner email to access Admin.");
+        showAuthModal("Sign in with the admin email to access Admin.");
       });
       return;
     }
@@ -826,12 +828,12 @@
         '<div class="status-notice err">' +
         "<strong>Access denied.</strong> Your account (" +
         escapeHtml(state.user.email) +
-        ") does not have owner/admin permissions. Normal users cannot view admin metrics or other people's maps." +
+        ") does not have admin permissions. Normal users cannot view admin metrics or other people's maps." +
         "</div>";
       return;
     }
 
-    box.innerHTML = '<div class="card">Loading owner analytics…</div>';
+    box.innerHTML = '<div class="card">Loading analytics…</div>';
     try {
       var data = await S.getAdminOverview(state.user);
       state.adminData = data;
@@ -1048,7 +1050,7 @@
         "<li>Go to <strong>SQL Editor → New query</strong>, paste the contents of <code>supabase-schema.sql</code>, and tap <strong>Run</strong>.</li>" +
         "<li>Go to <strong>Authentication → Providers</strong> and enable <strong>Email</strong> (Magic Link) and <strong>Google</strong>.</li>" +
         "<li>Go to <strong>Project Settings → API</strong> and copy only the <strong>Project URL</strong> and <strong>anon public key</strong> into <code>config.js</code> (never copy the service_role key or database password).</li>" +
-        "<li>Sign in once with your owner email, then run the 1-line admin SQL at the bottom of <code>supabase-schema.sql</code>.</li>" +
+        "<li>Sign in once with your admin email, then run the 1-line admin SQL at the bottom of <code>supabase-schema.sql</code>.</li>" +
         "</ol>"
     );
   }

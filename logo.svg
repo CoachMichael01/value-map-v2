@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VALUE MAP interlocked VM logo">
+  <rect width="64" height="64" rx="15" fill="#590817"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14" fill="none" stroke="#C9A24B" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M30 49V15l10 17 10-17v34" fill="none" stroke="#FFF8EB" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 15l12 34L33 15" fill="none" stroke="#590817" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 15l12 34L33 15" fill="none" stroke="#C9A24B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 32l10-17v34" fill="none" stroke="#590817" stroke-width="9.5" stroke-linecap="round"/>
+  <path d="M40 32l10-17v34" fill="none" stroke="#FFF8EB" stroke-width="6" stroke-linecap="round"/>
+</svg>
