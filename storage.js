@@ -164,9 +164,10 @@
     if (host === "localhost" || host === "127.0.0.1" || host === "") {
       return window.location.origin + window.location.pathname;
     }
-    // Production always returns to the current VALUE MAP home, never the old
-    // coachmichael.netlify.app deployment (Supabase Site URL fallback).
-    return "https://myvaluemap.netlify.app/";
+    // Production always returns to the canonical Cloudflare Pages home,
+    // never old Netlify/Workers deployments (Supabase Site URL fallback).
+    // Supabase Auth URL Configuration must allow this redirect.
+    return "https://myvaluemap.pages.dev/";
   }
 
   // --- Auth ---

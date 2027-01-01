@@ -1251,7 +1251,7 @@
     });
     lines.push("", "ARCHETYPE: " + (result.archetype||result.headline), "PILOT PRICE: " + (result.firstOffer.pilotPrice||"") + " — " + (result.firstOffer.pilotReason||""), "", "MY 7-DAY PLAN:");
     (result.sevenDayPlan||[]).forEach(function(d){ lines.push("Day "+d.day+" — "+d.mission+" ("+d.minutes+")"); d.tasks.forEach(function(t){lines.push("  ☐ "+t);}); lines.push("  Output: "+d.output+" | Done when: "+d.doneWhen); });
-    lines.push("", "MONEY LEAK: " + ((result.diagnosis||{}).moneyLeak||""), "FIRST OFFER: " + result.firstOffer.title + " | Pilot: " + (result.firstOffer.pilotPrice||"") + " | Anchor: " + (result.firstOffer.anchorPrice||""), "INVITATION: " + (result.firstOffer.invitation||""), "", "REVENUE LADDER: Free map → Books ₦5,000 → Value Clinic ₦10,000 → 1:1 Audit ₦25,000 → Mentorship/30-Day Plan", "NEXT STEP: " + ((result.nextStep||{}).title||""), "", "Create yours free — VALUE MAP · myvaluemap.netlify.app");
+    lines.push("", "MONEY LEAK: " + ((result.diagnosis||{}).moneyLeak||""), "FIRST OFFER: " + result.firstOffer.title + " | Pilot: " + (result.firstOffer.pilotPrice||"") + " | Anchor: " + (result.firstOffer.anchorPrice||""), "INVITATION: " + (result.firstOffer.invitation||""), "", "REVENUE LADDER: Free map → Books ₦5,000 → Value Clinic ₦10,000 → 1:1 Audit ₦25,000 → Mentorship/30-Day Plan", "NEXT STEP: " + ((result.nextStep||{}).title||""), "", "Create yours free — VALUE MAP · myvaluemap.pages.dev");
     return lines.join("\n");
   }
 
