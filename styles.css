@@ -1541,3 +1541,15 @@ html,body{max-width:100%;overflow-x:hidden}
  .v5-hero h1{font-size:clamp(1.45rem,7vw,2rem)}
  .v5-hero{padding:22px 16px}
 }
+
+/* ===== V9 professional audit polish ===== */
+:focus-visible{outline:3px solid #C9A24B;outline-offset:3px;border-radius:8px}
+button,a,input,textarea,select{font:inherit}
+input,textarea,select{font-size:16px}
+.btn,.nav-btn,.vm-tab{min-height:44px}
+.card,.v5-diag,.v5-rung,.v5-offer,.v6-share-card{max-width:100%;box-sizing:border-box;overflow-wrap:break-word}
+.steps-strip{max-width:100%}
+.v5-example-title{font-family:var(--font-serif);font-size:clamp(1.55rem,6vw,2.3rem);line-height:1.12;margin:0 0 8px;color:#fff;overflow-wrap:break-word}
+.footer-brand{flex-wrap:wrap}
+@media(max-width:560px){.steps-strip{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.steps-strip>*{min-width:0;padding-left:2px;padding-right:2px}.header-nav{gap:4px}.brand-text{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
